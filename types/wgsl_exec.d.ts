@@ -1,40 +1,20 @@
-import { Node, Type, Let, Var, Const, If, For, While, Loop, Assign, Increment, Override, Call, BinaryOperator, LiteralExpr, VariableExpr, CallExpr, CreateExpr, ConstExpr, BitcastExpr, UnaryOperator, Function, Switch } from "./wgsl_ast.js";
-import { type Data, ControlData } from "./wgsl_ast.js";
+import { Node, Type, /* Return, Break, Continue, Let, Var, Const,
+    If, For, While, Loop, Continuing, Assign, Increment, Struct, Override, ArrayType, /*
+    Call, Diagnostic, Alias, */ BinaryOperator, LiteralExpr, // type Expression,
+VariableExpr, CallExpr, CreateExpr, ConstExpr, BitcastExpr, UnaryOperator } from "./wgsl_ast.js";
+import { type Data } from "./wgsl_ast.js";
 import { Reflect } from "./reflect/reflect.js";
 import { TypeInfo } from "./reflect/info.js";
 import { ExecContext } from "./exec/exec_context.js";
 import { ExecInterface } from "./exec/exec_interface.js";
 export declare class WgslExec extends ExecInterface {
-    private static readonly _numericScalarTypes;
-    private static readonly _vectorTypes;
-    private static readonly _matrixTypes;
-    private static readonly _defaultableTypes;
     ast: Node[];
     context: ExecContext;
     reflection: Reflect;
     typeInfo: Record<string, TypeInfo>;
     constructor(ast?: Node[], context?: ExecContext);
-    static readonly _breakObj: ControlData;
-    static readonly _continueObj: ControlData;
-    execStatement(stmt: Node, context: ExecContext): Data | null;
     evalExpression(node: Node, context: ExecContext): Data | null;
     getTypeInfo(type: Type | string): TypeInfo | null;
-    getVariableName(node: Node, context: ExecContext): string | null;
-    _execStatements(statements: Node[], context: ExecContext): Data | null;
-    _increment(node: Increment, context: ExecContext): void;
-    _getVariableData(node: Node, context: ExecContext): Data | null;
-    _assign(node: Assign, context: ExecContext): void;
-    _function(node: Function, context: ExecContext): void;
-    _const(node: Const, context: ExecContext): void;
-    _override(node: Override, context: ExecContext): void;
-    _let(node: Let, context: ExecContext): void;
-    _var(node: Var, context: ExecContext): void;
-    _switch(node: Switch, context: ExecContext): Data | null;
-    _if(node: If, context: ExecContext): Data | null;
-    _getScalarValue(v: Data | null): number;
-    _for(node: For, context: ExecContext): Data | null;
-    _loop(node: Loop, context: ExecContext): Data | null;
-    _while(node: While, context: ExecContext): Data | null;
     _evalBitcast(node: BitcastExpr, context: ExecContext): Data | null;
     _evalConst(node: ConstExpr, context: ExecContext): Data | null;
     _evalCreate(node: CreateExpr | CallExpr | Call, context: ExecContext): Data | null;

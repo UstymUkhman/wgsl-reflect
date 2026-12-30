@@ -1,20 +1,20 @@
 // @ts-nocheck
-import { Node, Type, TemplateType, Return, Break, Continue, Let, Var, Const,
-    If, For, While, Loop, Continuing, Assign, Increment, Struct, Override, ArrayType,
-    Call, Diagnostic, Alias, BinaryOperator, LiteralExpr, type Expression,
+import { Node, Type, TemplateType, /* Return, Break, Continue, Let, Var, Const,
+    If, For, While, Loop, Continuing, Assign, Increment, Struct, Override, ArrayType, /*
+    Call, Diagnostic, Alias, */ BinaryOperator, LiteralExpr, // type Expression,
     VariableExpr, CallExpr, CreateExpr, ConstExpr, BitcastExpr, UnaryOperator,
-    ArrayIndex, StringExpr, Function, Switch, type SwitchCase, Case, Default, DefaultSelector } from "./wgsl_ast.js";
-import { type Data, TypedData, /* TextureData, */ ScalarData, VectorData, MatrixData, PointerData, VoidData, ControlData } from "./wgsl_ast.js";
+    /* ArrayIndex, StringExpr, Function, Switch, type SwitchCase, Case, Default, DefaultSelector */ } from "./wgsl_ast.js";
+import { type Data, TypedData, /* TextureData, */ ScalarData, VectorData, MatrixData, PointerData, VoidData /*, ControlData */ } from "./wgsl_ast.js";
 import { Reflect } from "./reflect/reflect.js";
 import { TypeInfo, StructInfo, ArrayInfo, TemplateInfo } from "./reflect/info.js";
-import { ExecContext, FunctionRef } from "./exec/exec_context.js";
+import { ExecContext /*, FunctionRef */} from "./exec/exec_context.js";
 import { ExecInterface } from "./exec/exec_interface.js";
 // import { BuiltinFunctions } from "./exec/builtin_functions.js";
 import { isArray, castScalar, castVector } from "./utils/cast.js";
 import { matrixMultiply, matrixVectorMultiply, vectorMatrixMultiply, MatrixTypeSize, VectorTypeSize } from "./utils/matrix.js";
 
 export class WgslExec extends ExecInterface {
-    private static readonly _numericScalarTypes = new Set(["f32", "i32", "u32", "bool", "f16"]);
+    /* private static readonly _numericScalarTypes = new Set(["f32", "i32", "u32", "bool", "f16"]);
     private static readonly _vectorTypes = new Set([
         "vec2", "vec3", "vec4",
         "vec2f", "vec3f", "vec4f",
@@ -39,7 +39,7 @@ export class WgslExec extends ExecInterface {
         ...WgslExec._vectorTypes,
         ...WgslExec._matrixTypes,
         "array"
-    ]);
+    ]); */
 
     ast: Node[];
     context: ExecContext;
@@ -218,7 +218,7 @@ export class WgslExec extends ExecInterface {
                 }
             }
         }
-    } */
+    }
 
     static readonly _breakObj = new ControlData(new TypeInfo("BREAK", null), null);
     static readonly _continueObj = new ControlData(new TypeInfo("CONTINUE", null), null);
@@ -279,7 +279,7 @@ export class WgslExec extends ExecInterface {
             console.error(`Invalid statement type.`, stmt, `Line ${stmt.line}`);
         }
         return null;
-    }
+    } */
 
     evalExpression(node: Node, context: ExecContext): Data | null {
         if (node instanceof BinaryOperator) {
@@ -416,7 +416,7 @@ export class WgslExec extends ExecInterface {
         }
 
         this._execStatements(f.node.body, context);
-    } */
+    }
 
     getVariableName(node: Node, context: ExecContext): string | null {
         while (node instanceof UnaryOperator) {
@@ -451,7 +451,7 @@ export class WgslExec extends ExecInterface {
         return null;
     }
 
-    /* _call(node: Call, context: ExecContext): void {
+    _call(node: Call, context: ExecContext): void {
         const subContext = context.clone();
         subContext.currentFunctionName = node.name;
 
@@ -475,7 +475,7 @@ export class WgslExec extends ExecInterface {
         }
 
         this._execStatements(f.node.body, subContext);
-    } */
+    }
 
     _increment(node: Increment, context: ExecContext): void {
         const name = this.getVariableName(node.variable, context);
@@ -1185,7 +1185,7 @@ export class WgslExec extends ExecInterface {
             }
         }
         return null;
-    }
+    } */
 
     _evalBitcast(node: BitcastExpr, context: ExecContext): Data | null {
         const value = this.evalExpression(node.value, context);
