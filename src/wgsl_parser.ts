@@ -60,21 +60,18 @@ export class WgslParser {
 
     if (this._forwardTypeCount > 0) {
       for (const statement of statements) {
-        statement.search((node) => {
-          if (node instanceof AST.Member) {
-            node.type = this._forwardType(node.type);
-          } else if (node instanceof AST.PointerType) {
-            node.type = this._forwardType(node.type);
-          } else if (node instanceof AST.ArrayType) {
-            node.format = this._forwardType(node.format);
-          } else if (node instanceof AST.Var || node instanceof AST.Let || node instanceof AST.Const) {
-            node.type = this._forwardType(node.type);
-          } else if (node instanceof AST.Function) {
-            node.returnType = this._forwardType(node.returnType);
-          } else if (node instanceof AST.Argument) {
-            node.type = this._forwardType(node.type);
+        if (statement instanceof AST.Function) {
+          statement.returnType = this._forwardType(statement.returnType);
+          for (const arg of statement.args) {
+            arg.type = this._forwardType(arg.type);
           }
-        });
+        } else if (statement instanceof AST.Struct) {
+          for (const member of statement.members) {
+            member.type = this._forwardType(member.type);
+          }
+        } else if (statement instanceof AST.Var || statement instanceof AST.Let || statement instanceof AST.Const) {
+          statement.type = this._forwardType(statement.type);
+        }
       }
     }
 
@@ -378,639 +375,650 @@ export class WgslParser {
       }
     }
 
-    const body = this._compound_statement();
+    // const body = this._compound_statement();
+    this._consume(TokenTypes.tokens.brace_left, "Expected '{' for block.");
+    const body: AST.Statement[] = [];
+    let braceDepth = 1;
+    while (braceDepth > 0 && !this._isAtEnd()) {
+      const token = this._advance();
+      if (token.type === TokenTypes.tokens.brace_left) {
+        braceDepth++;
+      } else if (token.type === TokenTypes.tokens.brace_right) {
+        braceDepth--;
+      }
+    }
 
     const endLine = this._currentLine;
 
     return this._updateNode(new AST.Function(name, args, _return, body, startLine, endLine), startLine);
   }
 
-  _compound_statement(): AST.Statement[] {
-    // brace_left statement* brace_right
-    const statements: AST.Statement[] = [];
-
-    this._consume(TokenTypes.tokens.brace_left, "Expected '{' for block.");
-    while (!this._check(TokenTypes.tokens.brace_right)) {
-      const statement = this._statement();
-      if (statement !== null) {
-        statements.push(statement as AST.Statement);
-      }
-    }
-    this._consume(TokenTypes.tokens.brace_right, "Expected '}' for block.");
-
-    return statements;
-  }
-
-  _statement(): AST.Statement | AST.Statement[] | null {
-    // semicolon
-    // return_statement semicolon
-    // if_statement
-    // switch_statement
-    // loop_statement
-    // for_statement
-    // func_call_statement semicolon
-    // variable_statement semicolon
-    // break_statement semicolon
-    // continue_statement semicolon
-    // continuing_statement compound_statement
-    // discard semicolon
-    // assignment_statement semicolon
-    // compound_statement
-    // increment_statement semicolon
-    // decrement_statement semicolon
-    // static_assert_statement semicolon
-
-    // Ignore any stand-alone semicolons
-    while (this._match(TokenTypes.tokens.semicolon) && !this._isAtEnd());
-
-    let attributes = null;
-    if (this._check(TokenTypes.tokens.attr)) {
-      attributes = this._attribute();
-    }
-
-    if (this._check(TokenTypes.keywords.if)) {
-      return this._if_statement();
-    }
-
-    if (this._check(TokenTypes.keywords.switch)) {
-      return this._switch_statement();
-    }
-
-    if (this._check(TokenTypes.keywords.loop)) {
-      return this._loop_statement();
-    }
-
-    if (this._check(TokenTypes.keywords.for)) {
-      return this._for_statement();
-    }
-
-    if (this._check(TokenTypes.keywords.while)) {
-      return this._while_statement();
-    }
-
-    if (this._check(TokenTypes.keywords.continuing)) {
-      return this._continuing_statement();
-    }
-
-    if (this._check(TokenTypes.keywords.static_assert)) {
-      return this._static_assert_statement();
-    }
-
-    if (this._check(TokenTypes.tokens.brace_left)) {
-      return this._compound_statement();
-    }
-
-    let result: AST.Statement | null = null;
-    if (this._check(TokenTypes.keywords.return)) {
-      result = this._return_statement();
-    } else if (this._check([TokenTypes.keywords.var, TokenTypes.keywords.let, TokenTypes.keywords.const])) {
-      result = this._variable_statement();
-    } else if (this._match(TokenTypes.keywords.discard)) {
-      result = this._updateNode(new AST.Discard());
-    } else if (this._match(TokenTypes.keywords.break)) {
-      const breakStmt = this._updateNode(new AST.Break());
-      if (this._currentLoop.length > 0) {
-        const loop = this._currentLoop[this._currentLoop.length - 1];
-        breakStmt.loopId = loop.id;
-      } else {
-        // This break statement is not inside a loop.
-        //throw this._error(this._peek(), `Break statement must be inside a loop. Line: ${breakStmt.line}`);
-      }
-      result = breakStmt;
-      if (this._check(TokenTypes.keywords.if)) {
-        // break-if
-        this._advance();
-        breakStmt.condition = this._optional_paren_expression();
-      }
-    } else if (this._match(TokenTypes.keywords.continue)) {
-      const continueStmt = this._updateNode(new AST.Continue());
-      if (this._currentLoop.length > 0) {
-        const loop = this._currentLoop[this._currentLoop.length - 1];
-        continueStmt.loopId = loop.id;
-      } else {
-        // This continue statement is not inside a loop.
-        throw this._error(this._peek(), `Continue statement must be inside a loop`);
-      }
-      result = continueStmt;
-    } else {
-      result =
-        this._increment_decrement_statement() ||
-        this._func_call_statement() ||
-        this._assignment_statement();
-    }
-
-    if (result != null) {
-      this._consume(
-        TokenTypes.tokens.semicolon,
-        "Expected ';' after statement."
-      );
-    }
-
-    return result;
-  }
-
-  _static_assert_statement(): AST.StaticAssert | null {
-    if (!this._match(TokenTypes.keywords.static_assert)) {
-      return null;
-    }
-    const line = this._currentLine;
-    const expression = this._optional_paren_expression();
-    return this._updateNode(new AST.StaticAssert(expression), line);
-  }
-
+//   _compound_statement(): AST.Statement[] {
+//     // brace_left statement* brace_right
+//     const statements: AST.Statement[] = [];
+// 
+//     this._consume(TokenTypes.tokens.brace_left, "Expected '{' for block.");
+//     while (!this._check(TokenTypes.tokens.brace_right)) {
+//       const statement = this._statement();
+//       if (statement !== null) {
+//         statements.push(statement as AST.Statement);
+//       }
+//     }
+//     this._consume(TokenTypes.tokens.brace_right, "Expected '}' for block.");
+// 
+//     return statements;
+//   }
+// 
+//   _statement(): AST.Statement | AST.Statement[] | null {
+//     // semicolon
+//     // return_statement semicolon
+//     // if_statement
+//     // switch_statement
+//     // loop_statement
+//     // for_statement
+//     // func_call_statement semicolon
+//     // variable_statement semicolon
+//     // break_statement semicolon
+//     // continue_statement semicolon
+//     // continuing_statement compound_statement
+//     // discard semicolon
+//     // assignment_statement semicolon
+//     // compound_statement
+//     // increment_statement semicolon
+//     // decrement_statement semicolon
+//     // static_assert_statement semicolon
+// 
+//     // Ignore any stand-alone semicolons
+//     while (this._match(TokenTypes.tokens.semicolon) && !this._isAtEnd());
+// 
+//     let attributes = null;
+//     if (this._check(TokenTypes.tokens.attr)) {
+//       attributes = this._attribute();
+//     }
+// 
+//     if (this._check(TokenTypes.keywords.if)) {
+//       return this._if_statement();
+//     }
+// 
+//     if (this._check(TokenTypes.keywords.switch)) {
+//       return this._switch_statement();
+//     }
+// 
+//     if (this._check(TokenTypes.keywords.loop)) {
+//       return this._loop_statement();
+//     }
+// 
+//     if (this._check(TokenTypes.keywords.for)) {
+//       return this._for_statement();
+//     }
+// 
+//     if (this._check(TokenTypes.keywords.while)) {
+//       return this._while_statement();
+//     }
+// 
+//     if (this._check(TokenTypes.keywords.continuing)) {
+//       return this._continuing_statement();
+//     }
+// 
+//     if (this._check(TokenTypes.keywords.static_assert)) {
+//       return this._static_assert_statement();
+//     }
+// 
+//     if (this._check(TokenTypes.tokens.brace_left)) {
+//       return this._compound_statement();
+//     }
+// 
+//     let result: AST.Statement | null = null;
+//     if (this._check(TokenTypes.keywords.return)) {
+//       result = this._return_statement();
+//     } else if (this._check([TokenTypes.keywords.var, TokenTypes.keywords.let, TokenTypes.keywords.const])) {
+//       result = this._variable_statement();
+//     } else if (this._match(TokenTypes.keywords.discard)) {
+//       result = this._updateNode(new AST.Discard());
+//     } else if (this._match(TokenTypes.keywords.break)) {
+//       const breakStmt = this._updateNode(new AST.Break());
+//       if (this._currentLoop.length > 0) {
+//         const loop = this._currentLoop[this._currentLoop.length - 1];
+//         breakStmt.loopId = loop.id;
+//       } else {
+//         // This break statement is not inside a loop.
+//         //throw this._error(this._peek(), `Break statement must be inside a loop. Line: ${breakStmt.line}`);
+//       }
+//       result = breakStmt;
+//       if (this._check(TokenTypes.keywords.if)) {
+//         // break-if
+//         this._advance();
+//         breakStmt.condition = this._optional_paren_expression();
+//       }
+//     } else if (this._match(TokenTypes.keywords.continue)) {
+//       const continueStmt = this._updateNode(new AST.Continue());
+//       if (this._currentLoop.length > 0) {
+//         const loop = this._currentLoop[this._currentLoop.length - 1];
+//         continueStmt.loopId = loop.id;
+//       } else {
+//         // This continue statement is not inside a loop.
+//         throw this._error(this._peek(), `Continue statement must be inside a loop`);
+//       }
+//       result = continueStmt;
+//     } else {
+//       result =
+//         this._increment_decrement_statement() ||
+//         this._func_call_statement() ||
+//         this._assignment_statement();
+//     }
+// 
+//     if (result != null) {
+//       this._consume(
+//         TokenTypes.tokens.semicolon,
+//         "Expected ';' after statement."
+//       );
+//     }
+// 
+//     return result;
+//   }
+// 
+//   _static_assert_statement(): AST.StaticAssert | null {
+//     if (!this._match(TokenTypes.keywords.static_assert)) {
+//       return null;
+//     }
+//     const line = this._currentLine;
+//     const expression = this._optional_paren_expression();
+//     return this._updateNode(new AST.StaticAssert(expression), line);
+//   }
+// 
   _global_assert(): AST.StaticAssert {
     const line = this._currentLine;
     const expression = this._short_circuit_or_expression();
     return this._updateNode(new AST.StaticAssert(expression), line);
   }
 
-  _while_statement(): AST.While | null {
-    if (!this._match(TokenTypes.keywords.while)) {
-      return null;
-    }
-
-    const whileLoop = this._updateNode(new AST.While(null, null));
-    this._currentLoop.push(whileLoop);
-
-    whileLoop.condition = this._optional_paren_expression();
-
-    let attributes = null;
-    if (this._check(TokenTypes.tokens.attr)) {
-      attributes = this._attribute();
-    }
-
-    whileLoop.body = this._compound_statement();
-
-    this._currentLoop.pop();
-
-    return whileLoop;
-  }
-
-  _continuing_statement(): AST.Continuing | null {
-    const loopId = this._currentLoop.length > 0 ? this._currentLoop[this._currentLoop.length - 1].id : -1;
-    if (!this._match(TokenTypes.keywords.continuing)) {
-      return null;
-    }
-    const line = this._currentLine;
-    const block = this._compound_statement();
-    return this._updateNode(new AST.Continuing(block, loopId), line);
-  }
-
-  _for_statement(): AST.For | null {
-    // for paren_left for_header paren_right compound_statement
-    if (!this._match(TokenTypes.keywords.for)) {
-      return null;
-    }
-
-    this._consume(TokenTypes.tokens.paren_left, "Expected '('.");
-
-    const forLoop = this._updateNode(new AST.For(null, null, null, null));
-
-    this._currentLoop.push(forLoop);
-
-    // for_header: (variable_statement assignment_statement func_call_statement)? semicolon short_circuit_or_expression? semicolon (assignment_statement func_call_statement)?
-    forLoop.init = !this._check(TokenTypes.tokens.semicolon)
-      ? this._for_init()
-      : null;
-    this._consume(TokenTypes.tokens.semicolon, "Expected ';'.");
-    forLoop.condition = !this._check(TokenTypes.tokens.semicolon)
-      ? this._short_circuit_or_expression()
-      : null;
-    this._consume(TokenTypes.tokens.semicolon, "Expected ';'.");
-    forLoop.increment = !this._check(TokenTypes.tokens.paren_right)
-      ? this._for_increment()
-      : null;
-
-    this._consume(TokenTypes.tokens.paren_right, "Expected ')'.");
-
-    let attributes = null;
-    if (this._check(TokenTypes.tokens.attr)) {
-      attributes = this._attribute();
-    }
-
-    forLoop.body = this._compound_statement();
-
-    this._currentLoop.pop();
-
-    return forLoop;
-  }
-
-  _for_init(): AST.Statement | null {
-    // (variable_statement assignment_statement func_call_statement)?
-    return (
-      this._variable_statement() ||
-      this._func_call_statement() ||
-      this._assignment_statement()
-    );
-  }
-
-  _for_increment(): AST.Statement | null {
-    // (assignment_statement func_call_statement increment_statement)?
-    return (
-      this._func_call_statement() ||
-      this._increment_decrement_statement() ||
-      this._assignment_statement()
-    );
-  }
-
-  _variable_statement(): AST.Var | AST.Let | AST.Const | null {
-    // variable_decl
-    // variable_decl equal short_circuit_or_expression
-    // let (ident variable_ident_decl) equal short_circuit_or_expression
-    // const (ident variable_ident_decl) equal short_circuit_or_expression
-    if (this._check(TokenTypes.keywords.var)) {
-      const _var = this._variable_decl();
-      if (_var === null) {
-        throw this._error(this._peek(), "Variable declaration expected.");
-      }
-      let value: AST.Expression | null = null;
-      if (this._match(TokenTypes.tokens.equal)) {
-        value = this._short_circuit_or_expression();
-      }
-
-      return this._updateNode(new AST.Var(
-        _var.name,
-        _var.type,
-        _var.storage,
-        _var.access,
-        value
-      ), _var.line);
-    }
-
-    if (this._match(TokenTypes.keywords.let)) {
-      const line = this._currentLine;
-      const name = this._consume(
-        TokenTypes.tokens.name,
-        "Expected name for let."
-      ).toString();
-      let type: AST.Type | null = null;
-      if (this._match(TokenTypes.tokens.colon)) {
-        const typeAttrs = this._attribute();
-        type = this._type_decl();
-        if (type != null) {
-          type.attributes = typeAttrs;
-        }
-      }
-      this._consume(TokenTypes.tokens.equal, "Expected '=' for let.");
-      const value = this._short_circuit_or_expression();
-      return this._updateNode(new AST.Let(name, type, null, null, value), line);
-    }
-
-    if (this._match(TokenTypes.keywords.const)) {
-      const line = this._currentLine;
-      const name = this._consume(
-        TokenTypes.tokens.name,
-        "Expected name for const."
-      ).toString();
-      let type: AST.Type | null = null;
-      if (this._match(TokenTypes.tokens.colon)) {
-        const typeAttrs = this._attribute();
-        type = this._type_decl();
-        if (type != null) {
-          type.attributes = typeAttrs;
-        }
-      }
-      this._consume(TokenTypes.tokens.equal, "Expected '=' for const.");
-      const value = this._short_circuit_or_expression();
-      if (type === null && value instanceof AST.LiteralExpr) {
-        type = value.type;
-      }
-      return this._updateNode(new AST.Const(name, type, null, null, value), line);
-    }
-
-    return null;
-  }
-
-  _increment_decrement_statement(): AST.Statement | null {
-    const savedPos = this._current;
-
-    const _var = this._unary_expression();
-    if (_var === null) {
-      return null;
-    }
-
-    if (!this._check(TokenTypes.increment_operators)) {
-      this._current = savedPos;
-      return null;
-    }
-
-    const token = this._consume(
-      TokenTypes.increment_operators,
-      "Expected increment operator"
-    );
-
-    return this._updateNode(new AST.Increment(
-      token.type === TokenTypes.tokens.plus_plus
-        ? AST.IncrementOperator.increment
-        : AST.IncrementOperator.decrement,
-      _var));
-  }
-
-  _assignment_statement(): AST.Assign | null {
-    // (unary_expression underscore) equal short_circuit_or_expression
-    let _var: AST.Expression | null = null;
-    const line = this._currentLine;
-
-    if (this._check(TokenTypes.tokens.brace_right)) {
-      return null;
-    }
-
-    let isUnderscore = this._match(TokenTypes.tokens.underscore);
-    if (!isUnderscore) {
-      _var = this._unary_expression();
-    }
-
-    if (!isUnderscore && _var === null) {
-      return null;
-    }
-
-    const type = this._consume(
-      TokenTypes.assignment_operators,
-      "Expected assignment operator.");
-
-    const value = this._short_circuit_or_expression();
-
-    return this._updateNode(new AST.Assign(
-      AST.AssignOperator.parse(type.lexeme),
-      _var as AST.Expression,
-      value), line);
-  }
-
-  _func_call_statement(): AST.Call | null {
-    // ident argument_expression_list
-    if (!this._check(TokenTypes.tokens.ident)) {
-      return null;
-    }
-
-    const line = this._currentLine;
-
-    const savedPos = this._current;
-    const name = this._consume(
-      TokenTypes.tokens.ident,
-      "Expected function name."
-    );
-    const args = this._argument_expression_list();
-
-    if (args === null) {
-      this._current = savedPos;
-      return null;
-    }
-
-    return this._updateNode(new AST.Call(name.lexeme, args), line);
-  }
-
-  _loop_statement(): AST.Loop | null {
-    // loop brace_left statement* continuing_statement? brace_right
-    if (!this._match(TokenTypes.keywords.loop)) {
-      return null;
-    }
-
-    let attributes = null;
-    if (this._check(TokenTypes.tokens.attr)) {
-      attributes = this._attribute();
-    }
-
-    this._consume(TokenTypes.tokens.brace_left, "Expected '{' for loop.");
-
-    const loop = this._updateNode(new AST.Loop([], null));
-    this._currentLoop.push(loop);
-
-    // statement*
-    let statement = this._statement();
-    while (statement !== null) {
-      if (Array.isArray(statement)) {
-        for (let s of statement) {
-          loop.body.push(s);
-        }
-      } else {
-        loop.body.push(statement);
-      }
-      // Keep continuing in the loop body statements so it can be
-      // executed in the stackframe of the body statements.
-      if (statement instanceof AST.Continuing) {
-        loop.continuing = statement;
-        // Continuing should be the last statement in the loop.
-        break;
-      }
-      statement = this._statement();
-    }
-
-    this._currentLoop.pop();
-
-    this._consume(TokenTypes.tokens.brace_right, "Expected '}' for loop.");
-
-    return loop;
-  }
-
-  _switch_statement(): AST.Switch | null {
-    // switch optional_paren_expression brace_left switch_body+ brace_right
-    if (!this._match(TokenTypes.keywords.switch)) {
-      return null;
-    }
-
-    const switchStmt = this._updateNode(new AST.Switch(null, []));
-
-    this._currentLoop.push(switchStmt);
-
-    switchStmt.condition = this._optional_paren_expression();
-
-    let attributes = null;
-    if (this._check(TokenTypes.tokens.attr)) {
-      attributes = this._attribute();
-    }
-
-    this._consume(TokenTypes.tokens.brace_left, "Expected '{' for switch.");
-    switchStmt.cases = this._switch_body();
-    if (switchStmt.cases === null || switchStmt.cases.length === 0) {
-      throw this._error(this._previous(), "Expected 'case' or 'default'.");
-    }
-    this._consume(TokenTypes.tokens.brace_right, "Expected '}' for switch.");
-
-    this._currentLoop.pop();
-
-    return switchStmt;
-  }
-
-  _switch_body(): AST.SwitchCase[] {
-    // case case_selectors optional_colon brace_left case_body? brace_right
-    // default optional_colon brace_left case_body? brace_right
-    const cases: AST.SwitchCase[] = [];
-
-    let hasDefault = false;
-    while (this._check([TokenTypes.keywords.default, TokenTypes.keywords.case])) {
-      if (this._match(TokenTypes.keywords.case)) {
-        const selectors = this._case_selectors();
-        for (const selector of selectors) {
-          if (selector instanceof AST.DefaultSelector) {
-            if (hasDefault) {
-              throw this._error(this._previous(), "Multiple default cases in switch statement.");
-            }
-            hasDefault = true;
-            break;
-          }
-        }
-
-        this._match(TokenTypes.tokens.colon); // colon is optional
-
-        let attributes = null;
-        if (this._check(TokenTypes.tokens.attr)) {
-          attributes = this._attribute();
-        }
-
-        this._consume(TokenTypes.tokens.brace_left, "Exected '{' for switch case.");
-
-        const body = this._case_body();
-
-        this._consume(TokenTypes.tokens.brace_right, "Exected '}' for switch case.");
-
-        cases.push(this._updateNode(new AST.Case(selectors, body)));
-      }
-
-      if (this._match(TokenTypes.keywords.default)) {
-        if (hasDefault) {
-          throw this._error(this._previous(), "Multiple default cases in switch statement.");
-        }
-        this._match(TokenTypes.tokens.colon); // colon is optional
-
-        let attributes = null;
-        if (this._check(TokenTypes.tokens.attr)) {
-          attributes = this._attribute();
-        }
-
-        this._consume(TokenTypes.tokens.brace_left, "Exected '{' for switch default.");
-
-        const body = this._case_body();
-
-        this._consume(TokenTypes.tokens.brace_right, "Exected '}' for switch default.");
-
-        cases.push(this._updateNode(new AST.Default(body)));
-      }
-    }
-
-    return cases;
-  }
-
-  _case_selectors(): AST.Expression[] {
-    // case_selector (comma case_selector)* comma?
-    // case_selector: expression | default
-    const selectors = [];
-
-    if (this._match(TokenTypes.keywords.default)) {
-      selectors.push(this._updateNode(new AST.DefaultSelector()));
-    } else {
-      selectors.push(this._shift_expression());
-    }
-
-    while (this._match(TokenTypes.tokens.comma)) {
-      if (this._match(TokenTypes.keywords.default)) {
-        selectors.push(this._updateNode(new AST.DefaultSelector()));
-      } else {
-        selectors.push(this._shift_expression());
-      }
-    }
-
-    return selectors;
-  }
-
-  _case_body(): AST.Statement[] {
-    // statement case_body?
-    // fallthrough semicolon
-    if (this._match(TokenTypes.keywords.fallthrough)) {
-      this._consume(TokenTypes.tokens.semicolon, "Expected ';'");
-      return [];
-    }
-
-    let statement = this._statement();
-    if (statement === null) {
-      return [];
-    }
-
-    if (!Array.isArray(statement)) {
-      statement = [statement];
-    }
-
-    const nextStatement = this._case_body();
-    if (nextStatement.length === 0) {
-      return statement;
-    }
-
-    return [...statement, nextStatement[0]];
-  }
-
-  _if_statement(): AST.If | null {
-    // if optional_paren_expression compound_statement elseif_statement? else_statement?
-    if (!this._match(TokenTypes.keywords.if)) {
-      return null;
-    }
-
-    const line = this._currentLine;
-
-    const condition = this._optional_paren_expression();
-
-    let attributes = null;
-    if (this._check(TokenTypes.tokens.attr)) {
-      attributes = this._attribute();
-    }
-
-    const block = this._compound_statement();
-
-    let elseif: AST.ElseIf[] | null = [];
-    if (this._match_elseif()) {
-      let attributes = null;
-      if (this._check(TokenTypes.tokens.attr)) {
-        attributes = this._attribute();
-      }
-      elseif = this._elseif_statement(elseif);
-    }
-
-    let _else: AST.Statement[] | null = null;
-    if (this._match(TokenTypes.keywords.else)) {
-      let attributes = null;
-      if (this._check(TokenTypes.tokens.attr)) {
-        attributes = this._attribute();
-      }
-      _else = this._compound_statement();
-    }
-
-    return this._updateNode(new AST.If(condition, block, elseif, _else), line);
-  }
-
-  _match_elseif(): boolean {
-    if (this._tokens[this._current].type === TokenTypes.keywords.else &&
-      this._tokens[this._current + 1].type === TokenTypes.keywords.if) {
-      this._advance();
-      this._advance();
-
-      return true;
-    }
-
-    return false;
-  }
-
-  _elseif_statement(elseif: AST.ElseIf[] = []): AST.ElseIf[] {
-    // else_if optional_paren_expression compound_statement elseif_statement?
-    const condition = this._optional_paren_expression();
-    const block = this._compound_statement();
-    elseif.push(this._updateNode(new AST.ElseIf(condition, block)));
-    if (this._match_elseif()) {
-      let attributes = null;
-      if (this._check(TokenTypes.tokens.attr)) {
-        attributes = this._attribute();
-      }
-      this._elseif_statement(elseif);
-    }
-    return elseif;
-  }
-
-  _return_statement(): AST.Return | null {
-    // return short_circuit_or_expression?
-    if (!this._match(TokenTypes.keywords.return)) {
-      return null;
-    }
-    const value = this._short_circuit_or_expression();
-    return this._updateNode(new AST.Return(value));
-  }
-
+//   _while_statement(): AST.While | null {
+//     if (!this._match(TokenTypes.keywords.while)) {
+//       return null;
+//     }
+// 
+//     const whileLoop = this._updateNode(new AST.While(null, null));
+//     this._currentLoop.push(whileLoop);
+// 
+//     whileLoop.condition = this._optional_paren_expression();
+// 
+//     let attributes = null;
+//     if (this._check(TokenTypes.tokens.attr)) {
+//       attributes = this._attribute();
+//     }
+// 
+//     whileLoop.body = this._compound_statement();
+// 
+//     this._currentLoop.pop();
+// 
+//     return whileLoop;
+//   }
+// 
+//   _continuing_statement(): AST.Continuing | null {
+//     const loopId = this._currentLoop.length > 0 ? this._currentLoop[this._currentLoop.length - 1].id : -1;
+//     if (!this._match(TokenTypes.keywords.continuing)) {
+//       return null;
+//     }
+//     const line = this._currentLine;
+//     const block = this._compound_statement();
+//     return this._updateNode(new AST.Continuing(block, loopId), line);
+//   }
+// 
+//   _for_statement(): AST.For | null {
+//     // for paren_left for_header paren_right compound_statement
+//     if (!this._match(TokenTypes.keywords.for)) {
+//       return null;
+//     }
+// 
+//     this._consume(TokenTypes.tokens.paren_left, "Expected '('.");
+// 
+//     const forLoop = this._updateNode(new AST.For(null, null, null, null));
+// 
+//     this._currentLoop.push(forLoop);
+// 
+//     // for_header: (variable_statement assignment_statement func_call_statement)? semicolon short_circuit_or_expression? semicolon (assignment_statement func_call_statement)?
+//     forLoop.init = !this._check(TokenTypes.tokens.semicolon)
+//       ? this._for_init()
+//       : null;
+//     this._consume(TokenTypes.tokens.semicolon, "Expected ';'.");
+//     forLoop.condition = !this._check(TokenTypes.tokens.semicolon)
+//       ? this._short_circuit_or_expression()
+//       : null;
+//     this._consume(TokenTypes.tokens.semicolon, "Expected ';'.");
+//     forLoop.increment = !this._check(TokenTypes.tokens.paren_right)
+//       ? this._for_increment()
+//       : null;
+// 
+//     this._consume(TokenTypes.tokens.paren_right, "Expected ')'.");
+// 
+//     let attributes = null;
+//     if (this._check(TokenTypes.tokens.attr)) {
+//       attributes = this._attribute();
+//     }
+// 
+//     forLoop.body = this._compound_statement();
+// 
+//     this._currentLoop.pop();
+// 
+//     return forLoop;
+//   }
+// 
+//   _for_init(): AST.Statement | null {
+//     // (variable_statement assignment_statement func_call_statement)?
+//     return (
+//       this._variable_statement() ||
+//       this._func_call_statement() ||
+//       this._assignment_statement()
+//     );
+//   }
+// 
+//   _for_increment(): AST.Statement | null {
+//     // (assignment_statement func_call_statement increment_statement)?
+//     return (
+//       this._func_call_statement() ||
+//       this._increment_decrement_statement() ||
+//       this._assignment_statement()
+//     );
+//   }
+// 
+//   _variable_statement(): AST.Var | AST.Let | AST.Const | null {
+//     // variable_decl
+//     // variable_decl equal short_circuit_or_expression
+//     // let (ident variable_ident_decl) equal short_circuit_or_expression
+//     // const (ident variable_ident_decl) equal short_circuit_or_expression
+//     if (this._check(TokenTypes.keywords.var)) {
+//       const _var = this._variable_decl();
+//       if (_var === null) {
+//         throw this._error(this._peek(), "Variable declaration expected.");
+//       }
+//       let value: AST.Expression | null = null;
+//       if (this._match(TokenTypes.tokens.equal)) {
+//         value = this._short_circuit_or_expression();
+//       }
+// 
+//       return this._updateNode(new AST.Var(
+//         _var.name,
+//         _var.type,
+//         _var.storage,
+//         _var.access,
+//         value
+//       ), _var.line);
+//     }
+// 
+//     if (this._match(TokenTypes.keywords.let)) {
+//       const line = this._currentLine;
+//       const name = this._consume(
+//         TokenTypes.tokens.name,
+//         "Expected name for let."
+//       ).toString();
+//       let type: AST.Type | null = null;
+//       if (this._match(TokenTypes.tokens.colon)) {
+//         const typeAttrs = this._attribute();
+//         type = this._type_decl();
+//         if (type != null) {
+//           type.attributes = typeAttrs;
+//         }
+//       }
+//       this._consume(TokenTypes.tokens.equal, "Expected '=' for let.");
+//       const value = this._short_circuit_or_expression();
+//       return this._updateNode(new AST.Let(name, type, null, null, value), line);
+//     }
+// 
+//     if (this._match(TokenTypes.keywords.const)) {
+//       const line = this._currentLine;
+//       const name = this._consume(
+//         TokenTypes.tokens.name,
+//         "Expected name for const."
+//       ).toString();
+//       let type: AST.Type | null = null;
+//       if (this._match(TokenTypes.tokens.colon)) {
+//         const typeAttrs = this._attribute();
+//         type = this._type_decl();
+//         if (type != null) {
+//           type.attributes = typeAttrs;
+//         }
+//       }
+//       this._consume(TokenTypes.tokens.equal, "Expected '=' for const.");
+//       const value = this._short_circuit_or_expression();
+//       if (type === null && value instanceof AST.LiteralExpr) {
+//         type = value.type;
+//       }
+//       return this._updateNode(new AST.Const(name, type, null, null, value), line);
+//     }
+// 
+//     return null;
+//   }
+// 
+//   _increment_decrement_statement(): AST.Statement | null {
+//     const savedPos = this._current;
+// 
+//     const _var = this._unary_expression();
+//     if (_var === null) {
+//       return null;
+//     }
+// 
+//     if (!this._check(TokenTypes.increment_operators)) {
+//       this._current = savedPos;
+//       return null;
+//     }
+// 
+//     const token = this._consume(
+//       TokenTypes.increment_operators,
+//       "Expected increment operator"
+//     );
+// 
+//     return this._updateNode(new AST.Increment(
+//       token.type === TokenTypes.tokens.plus_plus
+//         ? AST.IncrementOperator.increment
+//         : AST.IncrementOperator.decrement,
+//       _var));
+//   }
+// 
+//   _assignment_statement(): AST.Assign | null {
+//     // (unary_expression underscore) equal short_circuit_or_expression
+//     let _var: AST.Expression | null = null;
+//     const line = this._currentLine;
+// 
+//     if (this._check(TokenTypes.tokens.brace_right)) {
+//       return null;
+//     }
+// 
+//     let isUnderscore = this._match(TokenTypes.tokens.underscore);
+//     if (!isUnderscore) {
+//       _var = this._unary_expression();
+//     }
+// 
+//     if (!isUnderscore && _var === null) {
+//       return null;
+//     }
+// 
+//     const type = this._consume(
+//       TokenTypes.assignment_operators,
+//       "Expected assignment operator.");
+// 
+//     const value = this._short_circuit_or_expression();
+// 
+//     return this._updateNode(new AST.Assign(
+//       AST.AssignOperator.parse(type.lexeme),
+//       _var as AST.Expression,
+//       value), line);
+//   }
+// 
+//   _func_call_statement(): AST.Call | null {
+//     // ident argument_expression_list
+//     if (!this._check(TokenTypes.tokens.ident)) {
+//       return null;
+//     }
+// 
+//     const line = this._currentLine;
+// 
+//     const savedPos = this._current;
+//     const name = this._consume(
+//       TokenTypes.tokens.ident,
+//       "Expected function name."
+//     );
+//     const args = this._argument_expression_list();
+// 
+//     if (args === null) {
+//       this._current = savedPos;
+//       return null;
+//     }
+// 
+//     return this._updateNode(new AST.Call(name.lexeme, args), line);
+//   }
+// 
+//   _loop_statement(): AST.Loop | null {
+//     // loop brace_left statement* continuing_statement? brace_right
+//     if (!this._match(TokenTypes.keywords.loop)) {
+//       return null;
+//     }
+// 
+//     let attributes = null;
+//     if (this._check(TokenTypes.tokens.attr)) {
+//       attributes = this._attribute();
+//     }
+// 
+//     this._consume(TokenTypes.tokens.brace_left, "Expected '{' for loop.");
+// 
+//     const loop = this._updateNode(new AST.Loop([], null));
+//     this._currentLoop.push(loop);
+// 
+//     // statement*
+//     let statement = this._statement();
+//     while (statement !== null) {
+//       if (Array.isArray(statement)) {
+//         for (let s of statement) {
+//           loop.body.push(s);
+//         }
+//       } else {
+//         loop.body.push(statement);
+//       }
+//       // Keep continuing in the loop body statements so it can be
+//       // executed in the stackframe of the body statements.
+//       if (statement instanceof AST.Continuing) {
+//         loop.continuing = statement;
+//         // Continuing should be the last statement in the loop.
+//         break;
+//       }
+//       statement = this._statement();
+//     }
+// 
+//     this._currentLoop.pop();
+// 
+//     this._consume(TokenTypes.tokens.brace_right, "Expected '}' for loop.");
+// 
+//     return loop;
+//   }
+// 
+//   _switch_statement(): AST.Switch | null {
+//     // switch optional_paren_expression brace_left switch_body+ brace_right
+//     if (!this._match(TokenTypes.keywords.switch)) {
+//       return null;
+//     }
+// 
+//     const switchStmt = this._updateNode(new AST.Switch(null, []));
+// 
+//     this._currentLoop.push(switchStmt);
+// 
+//     switchStmt.condition = this._optional_paren_expression();
+// 
+//     let attributes = null;
+//     if (this._check(TokenTypes.tokens.attr)) {
+//       attributes = this._attribute();
+//     }
+// 
+//     this._consume(TokenTypes.tokens.brace_left, "Expected '{' for switch.");
+//     switchStmt.cases = this._switch_body();
+//     if (switchStmt.cases === null || switchStmt.cases.length === 0) {
+//       throw this._error(this._previous(), "Expected 'case' or 'default'.");
+//     }
+//     this._consume(TokenTypes.tokens.brace_right, "Expected '}' for switch.");
+// 
+//     this._currentLoop.pop();
+// 
+//     return switchStmt;
+//   }
+// 
+//   _switch_body(): AST.SwitchCase[] {
+//     // case case_selectors optional_colon brace_left case_body? brace_right
+//     // default optional_colon brace_left case_body? brace_right
+//     const cases: AST.SwitchCase[] = [];
+// 
+//     let hasDefault = false;
+//     while (this._check([TokenTypes.keywords.default, TokenTypes.keywords.case])) {
+//       if (this._match(TokenTypes.keywords.case)) {
+//         const selectors = this._case_selectors();
+//         for (const selector of selectors) {
+//           if (selector instanceof AST.DefaultSelector) {
+//             if (hasDefault) {
+//               throw this._error(this._previous(), "Multiple default cases in switch statement.");
+//             }
+//             hasDefault = true;
+//             break;
+//           }
+//         }
+// 
+//         this._match(TokenTypes.tokens.colon); // colon is optional
+// 
+//         let attributes = null;
+//         if (this._check(TokenTypes.tokens.attr)) {
+//           attributes = this._attribute();
+//         }
+// 
+//         this._consume(TokenTypes.tokens.brace_left, "Exected '{' for switch case.");
+// 
+//         const body = this._case_body();
+// 
+//         this._consume(TokenTypes.tokens.brace_right, "Exected '}' for switch case.");
+// 
+//         cases.push(this._updateNode(new AST.Case(selectors, body)));
+//       }
+// 
+//       if (this._match(TokenTypes.keywords.default)) {
+//         if (hasDefault) {
+//           throw this._error(this._previous(), "Multiple default cases in switch statement.");
+//         }
+//         this._match(TokenTypes.tokens.colon); // colon is optional
+// 
+//         let attributes = null;
+//         if (this._check(TokenTypes.tokens.attr)) {
+//           attributes = this._attribute();
+//         }
+// 
+//         this._consume(TokenTypes.tokens.brace_left, "Exected '{' for switch default.");
+// 
+//         const body = this._case_body();
+// 
+//         this._consume(TokenTypes.tokens.brace_right, "Exected '}' for switch default.");
+// 
+//         cases.push(this._updateNode(new AST.Default(body)));
+//       }
+//     }
+// 
+//     return cases;
+//   }
+// 
+//   _case_selectors(): AST.Expression[] {
+//     // case_selector (comma case_selector)* comma?
+//     // case_selector: expression | default
+//     const selectors = [];
+// 
+//     if (this._match(TokenTypes.keywords.default)) {
+//       selectors.push(this._updateNode(new AST.DefaultSelector()));
+//     } else {
+//       selectors.push(this._shift_expression());
+//     }
+// 
+//     while (this._match(TokenTypes.tokens.comma)) {
+//       if (this._match(TokenTypes.keywords.default)) {
+//         selectors.push(this._updateNode(new AST.DefaultSelector()));
+//       } else {
+//         selectors.push(this._shift_expression());
+//       }
+//     }
+// 
+//     return selectors;
+//   }
+// 
+//   _case_body(): AST.Statement[] {
+//     // statement case_body?
+//     // fallthrough semicolon
+//     if (this._match(TokenTypes.keywords.fallthrough)) {
+//       this._consume(TokenTypes.tokens.semicolon, "Expected ';'");
+//       return [];
+//     }
+// 
+//     let statement = this._statement();
+//     if (statement === null) {
+//       return [];
+//     }
+// 
+//     if (!Array.isArray(statement)) {
+//       statement = [statement];
+//     }
+// 
+//     const nextStatement = this._case_body();
+//     if (nextStatement.length === 0) {
+//       return statement;
+//     }
+// 
+//     return [...statement, nextStatement[0]];
+//   }
+// 
+//   _if_statement(): AST.If | null {
+//     // if optional_paren_expression compound_statement elseif_statement? else_statement?
+//     if (!this._match(TokenTypes.keywords.if)) {
+//       return null;
+//     }
+// 
+//     const line = this._currentLine;
+// 
+//     const condition = this._optional_paren_expression();
+// 
+//     let attributes = null;
+//     if (this._check(TokenTypes.tokens.attr)) {
+//       attributes = this._attribute();
+//     }
+// 
+//     const block = this._compound_statement();
+// 
+//     let elseif: AST.ElseIf[] | null = [];
+//     if (this._match_elseif()) {
+//       let attributes = null;
+//       if (this._check(TokenTypes.tokens.attr)) {
+//         attributes = this._attribute();
+//       }
+//       elseif = this._elseif_statement(elseif);
+//     }
+// 
+//     let _else: AST.Statement[] | null = null;
+//     if (this._match(TokenTypes.keywords.else)) {
+//       let attributes = null;
+//       if (this._check(TokenTypes.tokens.attr)) {
+//         attributes = this._attribute();
+//       }
+//       _else = this._compound_statement();
+//     }
+// 
+//     return this._updateNode(new AST.If(condition, block, elseif, _else), line);
+//   }
+// 
+//   _match_elseif(): boolean {
+//     if (this._tokens[this._current].type === TokenTypes.keywords.else &&
+//       this._tokens[this._current + 1].type === TokenTypes.keywords.if) {
+//       this._advance();
+//       this._advance();
+// 
+//       return true;
+//     }
+// 
+//     return false;
+//   }
+// 
+//   _elseif_statement(elseif: AST.ElseIf[] = []): AST.ElseIf[] {
+//     // else_if optional_paren_expression compound_statement elseif_statement?
+//     const condition = this._optional_paren_expression();
+//     const block = this._compound_statement();
+//     elseif.push(this._updateNode(new AST.ElseIf(condition, block)));
+//     if (this._match_elseif()) {
+//       let attributes = null;
+//       if (this._check(TokenTypes.tokens.attr)) {
+//         attributes = this._attribute();
+//       }
+//       this._elseif_statement(elseif);
+//     }
+//     return elseif;
+//   }
+// 
+//   _return_statement(): AST.Return | null {
+//     // return short_circuit_or_expression?
+//     if (!this._match(TokenTypes.keywords.return)) {
+//       return null;
+//     }
+//     const value = this._short_circuit_or_expression();
+//     return this._updateNode(new AST.Return(value));
+//   }
+// 
   _short_circuit_or_expression(): AST.Expression {
     // short_circuit_and_expression
     // short_circuit_or_expression or_or short_circuit_and_expression

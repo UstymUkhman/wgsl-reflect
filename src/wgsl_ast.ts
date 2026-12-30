@@ -22,52 +22,52 @@ export class Node {
     this.line = 0;
   }
 
-  get isAstNode(): boolean {
+  /* get isAstNode(): boolean {
     return true;
   }
 
   get astNodeType(): string {
     return "";
-  }
+  } */
 
-  search(callback: (node: Node) => void): void {
-    callback(this);
-  }
+//   search(callback: (node: Node) => void): void {
+//     callback(this);
+//   }
 
-  searchBlock(block: Node[] | null, callback: (node: Node) => void): void {
-    if (block) {
-      callback(_BlockStart.instance);
-      for (const node of block) {
-        if (node instanceof Array) {
-          this.searchBlock(node as Node[], callback);
-        } else {
-          node.search(callback);
-        }
-      }
-      callback(_BlockEnd.instance);
-    }
-  }
+//   searchBlock(block: Node[] | null, callback: (node: Node) => void): void {
+//     if (block) {
+//       callback(_BlockStart.instance);
+//       for (const node of block) {
+//         if (node instanceof Array) {
+//           this.searchBlock(node as Node[], callback);
+//         } else {
+//           node.search(callback);
+//         }
+//       }
+//       callback(_BlockEnd.instance);
+//     }
+//   }
 
   constEvaluate(context: WgslExec, type?: Type[]): Data | null {
     throw new Error("Cannot evaluate node");
   }
 
-  constEvaluateString(context: WgslExec): string {
+  /* constEvaluateString(context: WgslExec): string {
     return this.constEvaluate(context)?.toString() ?? "";
-  }
+  } */
 }
 
 // For internal use only
-export class _BlockStart extends Node {
-  static readonly instance = new _BlockStart();
-}
+// export class _BlockStart extends Node {
+//   static readonly instance = new _BlockStart();
+// }
 
 // For internal use only
-export class _BlockEnd extends Node {
-  static readonly instance = new _BlockEnd();
-}
+// export class _BlockEnd extends Node {
+//   static readonly instance = new _BlockEnd();
+// }
 
-const BuiltinFunctionNames = new Set([
+/* const BuiltinFunctionNames = new Set([
   "all",
   "any",
   "select",
@@ -213,7 +213,7 @@ const BuiltinFunctionNames = new Set([
   "quadSwapDiagonal",
   "quadSwapX",
   "quadSwapY",
-]);
+]); */
 
 /**
  * @class Statement
@@ -255,22 +255,22 @@ export class Function extends Statement {
     this.endLine = endLine;
   }
 
-  get astNodeType(): string {
-    return "function";
-  }
+//   get astNodeType(): string {
+//     return "function";
+//   }
 
-  search(callback: (node: Node) => void): void {
-    if (this.attributes) {
-      for (const attr of this.attributes) {
-        callback(attr);
-      }
-    }
-    callback(this);
-    for (const arg of this.args) {
-      callback(arg);
-    }
-    this.searchBlock(this.body, callback);
-  }
+//   search(callback: (node: Node) => void): void {
+//     if (this.attributes) {
+//       for (const attr of this.attributes) {
+//         callback(attr);
+//       }
+//     }
+//     callback(this);
+//     for (const arg of this.args) {
+//       callback(arg);
+//     }
+//     this.searchBlock(this.body, callback);
+//   }
 }
 
 /**
@@ -286,13 +286,13 @@ export class StaticAssert extends Statement {
     this.expression = expression;
   }
 
-  get astNodeType(): string {
-    return "staticAssert";
-  }
+//   get astNodeType(): string {
+//     return "staticAssert";
+//   }
 
-  search(callback: (node: Node) => void): void {
-    this.expression.search(callback);
-  }
+//   search(callback: (node: Node) => void): void {
+//     this.expression.search(callback);
+//   }
 }
 
 /**
@@ -300,85 +300,85 @@ export class StaticAssert extends Statement {
  * @extends Statement
  * @category AST
  */
-export class While extends Statement {
-  condition: Expression;
-  body: Statement[];
-
-  constructor(condition: Expression, body: Statement[]) {
-    super();
-    this.condition = condition;
-    this.body = body;
-  }
-
-  get astNodeType(): string {
-    return "while";
-  }
-
-  search(callback: (node: Node) => void): void {
-    this.condition.search(callback);
-    this.searchBlock(this.body, callback);
-  }
-}
+// export class While extends Statement {
+//   condition: Expression;
+//   body: Statement[];
+// 
+//   constructor(condition: Expression, body: Statement[]) {
+//     super();
+//     this.condition = condition;
+//     this.body = body;
+//   }
+// 
+//   get astNodeType(): string {
+//     return "while";
+//   }
+// 
+//   search(callback: (node: Node) => void): void {
+//     this.condition.search(callback);
+//     this.searchBlock(this.body, callback);
+//   }
+// }
 
 /**
  * @class Continuing
  * @extends Statement
  * @category AST
  */
-export class Continuing extends Statement {
-  body: Statement[];
-  loopId: number;
-
-  constructor(body: Statement[], loopId: number) {
-    super();
-    this.body = body;
-    this.loopId = loopId;
-  }
-
-  get astNodeType(): string {
-    return "continuing";
-  }
-
-  search(callback: (node: Node) => void): void {
-    this.searchBlock(this.body, callback);
-  }
-}
+// export class Continuing extends Statement {
+//   body: Statement[];
+//   loopId: number;
+// 
+//   constructor(body: Statement[], loopId: number) {
+//     super();
+//     this.body = body;
+//     this.loopId = loopId;
+//   }
+// 
+//   get astNodeType(): string {
+//     return "continuing";
+//   }
+// 
+//   search(callback: (node: Node) => void): void {
+//     this.searchBlock(this.body, callback);
+//   }
+// }
 
 /**
  * @class For
  * @extends Statement
  * @category AST
  */
-export class For extends Statement {
-  init: Statement | null;
-  condition: Expression | null;
-  increment: Statement | null;
-  body: Statement[];
-
-  constructor(
-    init: Statement | null,
-    condition: Expression | null,
-    increment: Statement | null,
-    body: Statement[]
-  ) {
-    super();
-    this.init = init;
-    this.condition = condition;
-    this.increment = increment;
-    this.body = body;
-  }
-
-  get astNodeType(): string {
-    return "for";
-  }
-
-  search(callback: (node: Node) => void): void {
-    this.init?.search(callback);
-    this.condition?.search(callback);
-    this.increment?.search(callback);
-    this.searchBlock(this.body, callback);
-  }
-}
+// export class For extends Statement {
+//   init: Statement | null;
+//   condition: Expression | null;
+//   increment: Statement | null;
+//   body: Statement[];
+// 
+//   constructor(
+//     init: Statement | null,
+//     condition: Expression | null,
+//     increment: Statement | null,
+//     body: Statement[]
+//   ) {
+//     super();
+//     this.init = init;
+//     this.condition = condition;
+//     this.increment = increment;
+//     this.body = body;
+//   }
+// 
+//   get astNodeType(): string {
+//     return "for";
+//   }
+// 
+//   search(callback: (node: Node) => void): void {
+//     this.init?.search(callback);
+//     this.condition?.search(callback);
+//     this.increment?.search(callback);
+//     this.searchBlock(this.body, callback);
+//   }
+// }
 
 /**
  * @class Var
@@ -408,14 +408,14 @@ export class Var extends Statement {
     this.value = value;
   }
 
-  get astNodeType(): string {
-    return "var";
-  }
+//   get astNodeType(): string {
+//     return "var";
+//   }
 
-  search(callback: (node: Node) => void): void {
-    callback(this);
-    this.value?.search(callback);
-  }
+//   search(callback: (node: Node) => void): void {
+//     callback(this);
+//     this.value?.search(callback);
+//   }
 }
 
 /**
@@ -436,13 +436,13 @@ export class Override extends Statement {
     this.value = value;
   }
 
-  get astNodeType(): string {
-    return "override";
-  }
+//   get astNodeType(): string {
+//     return "override";
+//   }
 
-  search(callback: (node: Node) => void): void {
-    this.value?.search(callback);
-  }
+//   search(callback: (node: Node) => void): void {
+//     this.value?.search(callback);
+//   }
 }
 
 /**
@@ -473,14 +473,14 @@ export class Let extends Statement {
     this.value = value;
   }
 
-  get astNodeType(): string {
-    return "let";
-  }
+//   get astNodeType(): string {
+//     return "let";
+//   }
 
-  search(callback: (node: Node) => void): void {
-    callback(this);
-    this.value?.search(callback);
-  }
+//   search(callback: (node: Node) => void): void {
+//     callback(this);
+//     this.value?.search(callback);
+//   }
 }
 
 /**
@@ -511,253 +511,253 @@ export class Const extends Statement {
     this.value = value;
   }
 
-  get astNodeType(): string {
-    return "const";
-  }
+//   get astNodeType(): string {
+//     return "const";
+//   }
 
   constEvaluate(context: WgslExec, type?: Type[]): Data | null {
     return this.value.constEvaluate(context, type);
   }
 
-  search(callback: (node: Node) => void): void {
-    callback(this);
-    this.value?.search(callback);
-  }
+//   search(callback: (node: Node) => void): void {
+//     callback(this);
+//     this.value?.search(callback);
+//   }
 }
 
-export enum IncrementOperator {
-  increment = "++",
-  decrement = "--",
-}
+// export enum IncrementOperator {
+//   increment = "++",
+//   decrement = "--",
+// }
 
-export namespace IncrementOperator {
-  export function parse(val: string): IncrementOperator {
-    const key = val as keyof typeof IncrementOperator;
-    if (key === "parse") throw new Error("Invalid value for IncrementOperator");
-    return IncrementOperator[key];
-  }
-}
+// export namespace IncrementOperator {
+//   export function parse(val: string): IncrementOperator {
+//     const key = val as keyof typeof IncrementOperator;
+//     if (key === "parse") throw new Error("Invalid value for IncrementOperator");
+//     return IncrementOperator[key];
+//   }
+// }
 
 /**
  * @class Increment
  * @extends Statement
  * @category AST
  */
-export class Increment extends Statement {
-  operator: IncrementOperator;
-  variable: Expression;
+// export class Increment extends Statement {
+//   operator: IncrementOperator;
+//   variable: Expression;
+// 
+//   constructor(operator: IncrementOperator, variable: Expression) {
+//     super();
+//     this.operator = operator;
+//     this.variable = variable;
+//   }
+// 
+//   get astNodeType(): string {
+//     return "increment";
+//   }
+// 
+//   search(callback: (node: Node) => void): void {
+//     this.variable.search(callback);
+//   }
+// }
 
-  constructor(operator: IncrementOperator, variable: Expression) {
-    super();
-    this.operator = operator;
-    this.variable = variable;
-  }
+// export enum AssignOperator {
+//   assign = "=",
+//   addAssign = "+=",
+//   subtractAssign = "-=",
+//   multiplyAssign = "*=",
+//   divideAssign = "/=",
+//   moduloAssign = "%=",
+//   andAssign = "&=",
+//   orAssign = "|=",
+//   xorAssign = "^=",
+//   shiftLeftAssign = "<<=",
+//   shiftRightAssign = ">>=",
+// }
 
-  get astNodeType(): string {
-    return "increment";
-  }
-
-  search(callback: (node: Node) => void): void {
-    this.variable.search(callback);
-  }
-}
-
-export enum AssignOperator {
-  assign = "=",
-  addAssign = "+=",
-  subtractAssign = "-=",
-  multiplyAssign = "*=",
-  divideAssign = "/=",
-  moduloAssign = "%=",
-  andAssign = "&=",
-  orAssign = "|=",
-  xorAssign = "^=",
-  shiftLeftAssign = "<<=",
-  shiftRightAssign = ">>=",
-}
-
-export namespace AssignOperator {
-  export function parse(val: string): AssignOperator {
-    const key = val as keyof typeof AssignOperator;
-    if (key === "parse") {
-      throw new Error("Invalid value for AssignOperator");
-    }
-    //return AssignOperator[key];
-    return key as AssignOperator;
-  }
-}
+// export namespace AssignOperator {
+//   export function parse(val: string): AssignOperator {
+//     const key = val as keyof typeof AssignOperator;
+//     if (key === "parse") {
+//       throw new Error("Invalid value for AssignOperator");
+//     }
+//     //return AssignOperator[key];
+//     return key as AssignOperator;
+//   }
+// }
 
 /**
  * @class Assign
  * @extends Statement
  * @category AST
  */
-export class Assign extends Statement {
-  operator: AssignOperator;
-  variable: Expression;
-  value: Expression;
-
-  constructor(
-    operator: AssignOperator,
-    variable: Expression,
-    value: Expression
-  ) {
-    super();
-    this.operator = operator;
-    this.variable = variable;
-    this.value = value;
-  }
-
-  get astNodeType(): string {
-    return "assign";
-  }
-
-  search(callback: (node: Node) => void): void {
-    this.variable.search(callback);
-    this.value.search(callback);
-  }
-}
+// export class Assign extends Statement {
+//   operator: AssignOperator;
+//   variable: Expression;
+//   value: Expression;
+// 
+//   constructor(
+//     operator: AssignOperator,
+//     variable: Expression,
+//     value: Expression
+//   ) {
+//     super();
+//     this.operator = operator;
+//     this.variable = variable;
+//     this.value = value;
+//   }
+// 
+//   get astNodeType(): string {
+//     return "assign";
+//   }
+// 
+//   search(callback: (node: Node) => void): void {
+//     this.variable.search(callback);
+//     this.value.search(callback);
+//   }
+// }
 
 /**
  * @class Call
  * @extends Statement
  * @category AST
  */
-export class Call extends Statement {
-  name: string;
-  args: Expression[];
-
-  constructor(name: string, args: Expression[]) {
-    super();
-    this.name = name;
-    this.args = args;
-  }
-
-  get astNodeType(): string {
-    return "call";
-  }
-
-  isBuiltin(): boolean {
-    return BuiltinFunctionNames.has(this.name);
-  }
-
-  search(callback: (node: Node) => void): void {
-    for (const node of this.args) {
-      node.search(callback);
-    }
-    callback(this);
-  }
-}
+// export class Call extends Statement {
+//   name: string;
+//   args: Expression[];
+// 
+//   constructor(name: string, args: Expression[]) {
+//     super();
+//     this.name = name;
+//     this.args = args;
+//   }
+// 
+//   get astNodeType(): string {
+//     return "call";
+//   }
+// 
+//   /* isBuiltin(): boolean {
+//     return BuiltinFunctionNames.has(this.name);
+//   } */
+// 
+//   search(callback: (node: Node) => void): void {
+//     for (const node of this.args) {
+//       node.search(callback);
+//     }
+//     callback(this);
+//   }
+// }
 
 /**
  * @class Loop
  * @extends Statement
  * @category AST
  */
-export class Loop extends Statement {
-  body: Statement[];
-  continuing: Continuing | null;
-
-  constructor(body: Statement[], continuing: Continuing | null) {
-    super();
-    this.body = body;
-    this.continuing = continuing;
-  }
-
-  get astNodeType(): string {
-    return "loop";
-  }
-
-  search(callback: (node: Node) => void): void {
-    this.searchBlock(this.body, callback);
-    this.continuing?.search(callback);
-  }
-}
+// export class Loop extends Statement {
+//   body: Statement[];
+//   continuing: Continuing | null;
+// 
+//   constructor(body: Statement[], continuing: Continuing | null) {
+//     super();
+//     this.body = body;
+//     this.continuing = continuing;
+//   }
+// 
+//   get astNodeType(): string {
+//     return "loop";
+//   }
+// 
+//   search(callback: (node: Node) => void): void {
+//     this.searchBlock(this.body, callback);
+//     this.continuing?.search(callback);
+//   }
+// }
 
 /**
  * @class Switch
  * @extends Statement
  * @category AST
  */
-export class Switch extends Statement {
-  condition: Expression;
-  cases: SwitchCase[];
-
-  constructor(condition: Expression, cases: SwitchCase[]) {
-    super();
-    this.condition = condition;
-    this.cases = cases;
-  }
-
-  get astNodeType(): string {
-    return "switch";
-  }
-
-  search(callback: (node: Node) => void): void {
-    callback(this);
-    for (const node of this.cases) {
-      node.search(callback);
-    }
-  }
-}
+// export class Switch extends Statement {
+//   condition: Expression;
+//   cases: SwitchCase[];
+// 
+//   constructor(condition: Expression, cases: SwitchCase[]) {
+//     super();
+//     this.condition = condition;
+//     this.cases = cases;
+//   }
+// 
+//   get astNodeType(): string {
+//     return "switch";
+//   }
+// 
+//   search(callback: (node: Node) => void): void {
+//     callback(this);
+//     for (const node of this.cases) {
+//       node.search(callback);
+//     }
+//   }
+// }
 
 /**
  * @class If
  * @extends Statement
  * @category AST
  */
-export class If extends Statement {
-  condition: Expression;
-  body: Statement[];
-  elseif: ElseIf[] | null;
-  else: Statement[] | null;
-
-  constructor(
-    condition: Expression,
-    body: Statement[],
-    elseif: ElseIf[] | null,
-    _else: Statement[] | null
-  ) {
-    super();
-    this.condition = condition;
-    this.body = body;
-    this.elseif = elseif;
-    this.else = _else;
-  }
-
-  get astNodeType(): string {
-    return "if";
-  }
-
-  search(callback: (node: Node) => void): void {
-    this.condition.search(callback);
-    this.searchBlock(this.body, callback);
-    this.searchBlock(this.elseif, callback);
-    this.searchBlock(this.else, callback);
-  }
-}
+// export class If extends Statement {
+//   condition: Expression;
+//   body: Statement[];
+//   elseif: ElseIf[] | null;
+//   else: Statement[] | null;
+// 
+//   constructor(
+//     condition: Expression,
+//     body: Statement[],
+//     elseif: ElseIf[] | null,
+//     _else: Statement[] | null
+//   ) {
+//     super();
+//     this.condition = condition;
+//     this.body = body;
+//     this.elseif = elseif;
+//     this.else = _else;
+//   }
+// 
+//   get astNodeType(): string {
+//     return "if";
+//   }
+// 
+//   search(callback: (node: Node) => void): void {
+//     this.condition.search(callback);
+//     this.searchBlock(this.body, callback);
+//     this.searchBlock(this.elseif, callback);
+//     this.searchBlock(this.else, callback);
+//   }
+// }
 
 /**
  * @class Return
  * @extends Statement
  * @category AST
  */
-export class Return extends Statement {
-  value: Expression;
-
-  constructor(value: Expression) {
-    super();
-    this.value = value;
-  }
-
-  get astNodeType(): string {
-    return "return";
-  }
-
-  search(callback: (node: Node) => void): void {
-    this.value?.search(callback);
-  }
-}
+// export class Return extends Statement {
+//   value: Expression;
+// 
+//   constructor(value: Expression) {
+//     super();
+//     this.value = value;
+//   }
+// 
+//   get astNodeType(): string {
+//     return "return";
+//   }
+// 
+//   search(callback: (node: Node) => void): void {
+//     this.value?.search(callback);
+//   }
+// }
 
 /**
  * @class Enable
@@ -772,9 +772,9 @@ export class Enable extends Statement {
     this.name = name;
   }
 
-  get astNodeType(): string {
-    return "enable";
-  }
+//   get astNodeType(): string {
+//     return "enable";
+//   }
 }
 
 /**
@@ -790,9 +790,9 @@ export class Requires extends Statement {
     this.extensions = extensions;
   }
 
-  get astNodeType(): string {
-    return "requires";
-  }
+//   get astNodeType(): string {
+//     return "requires";
+//   }
 }
 
 /**
@@ -810,9 +810,9 @@ export class Diagnostic extends Statement {
     this.rule = rule;
   }
 
-  get astNodeType(): string {
-    return "diagnostic";
-  }
+//   get astNodeType(): string {
+//     return "diagnostic";
+//   }
 }
 
 /**
@@ -830,9 +830,9 @@ export class Alias extends Statement {
     this.type = type;
   }
 
-  get astNodeType(): string {
-    return "alias";
-  }
+//   get astNodeType(): string {
+//     return "alias";
+//   }
 }
 
 /**
@@ -840,38 +840,38 @@ export class Alias extends Statement {
  * @extends Statement
  * @category AST
  */
-export class Discard extends Statement {
-  get astNodeType(): string {
-    return "discard";
-  }
-}
+// export class Discard extends Statement {
+//   get astNodeType(): string {
+//     return "discard";
+//   }
+// }
 
 /**
  * @class Break
  * @extends Statement
  * @category AST
  */
-export class Break extends Statement {
-  condition: Expression | null = null;
-  loopId = -1;
-
-  get astNodeType(): string {
-    return "break";
-  }
-}
+// export class Break extends Statement {
+//   condition: Expression | null = null;
+//   loopId = -1;
+// 
+//   get astNodeType(): string {
+//     return "break";
+//   }
+// }
 
 /**
  * @class Continue
  * @extends Statement
  * @category AST
  */
-export class Continue extends Statement {
-  loopId = -1;
-
-  get astNodeType(): string {
-    return "continue";
-  }
-}
+// export class Continue extends Statement {
+//   loopId = -1;
+// 
+//   get astNodeType(): string {
+//     return "continue";
+//   }
+// }
 
 /**
  * @class Type
@@ -887,9 +887,9 @@ export class Type extends Statement {
     this.name = name;
   }
 
-  get astNodeType(): string {
-    return "type";
-  }
+//   get astNodeType(): string {
+//     return "type";
+//   }
 
   get isStruct(): boolean {
     return false;
@@ -907,7 +907,7 @@ export class Type extends Statement {
   static bool = new Type("bool");
   static void = new Type("void");
 
-  static _priority = new Map<string, number>([["f32", 0], ["f16", 1], ["u32", 2], ["i32", 3], ["x32", 3]]);
+  /* static _priority = new Map<string, number>([["f32", 0], ["f16", 1], ["u32", 2], ["i32", 3], ["x32", 3]]);
 
   static maxFormatType(x: Type[]): Type {
     let t = x[0];
@@ -927,7 +927,7 @@ export class Type extends Statement {
     }
 
     return t;
-  }
+  } */
 
   getTypeName(): string {
     return this.name;
@@ -963,27 +963,27 @@ export class Struct extends Type {
     this.endLine = endLine;
   }
 
-  get astNodeType(): string {
-    return "struct";
-  }
+//   get astNodeType(): string {
+//     return "struct";
+//   }
 
   get isStruct(): boolean {
     return true;
   }
 
   /// Return the index of the member with the given name, or -1 if not found.
-  getMemberIndex(name: string): number {
+  /* getMemberIndex(name: string): number {
     for (let i = 0; i < this.members.length; i++) {
       if (this.members[i].name === name) return i;
     }
     return -1;
-  }
+  } */
 
-  search(callback: (node: Node) => void): void {
-    for (const member of this.members) {
-      callback(member);
-    }
-  }
+//   search(callback: (node: Node) => void): void {
+//     for (const member of this.members) {
+//       callback(member);
+//     }
+//   }
 }
 
 /**
@@ -1001,9 +1001,9 @@ export class TemplateType extends Type {
     this.access = access;
   }
 
-  get astNodeType(): string {
-    return "template";
-  }
+//   get astNodeType(): string {
+//     return "template";
+//   }
 
   getTypeName(): string {
     let name = this.name;
@@ -1118,9 +1118,9 @@ export class PointerType extends Type {
     this.access = access;
   }
 
-  get astNodeType(): string {
-    return "pointer";
-  }
+//   get astNodeType(): string {
+//     return "pointer";
+//   }
 }
 
 /**
@@ -1145,9 +1145,9 @@ export class ArrayType extends Type {
     this.count = count;
   }
 
-  get astNodeType(): string {
-    return "array";
-  }
+//   get astNodeType(): string {
+//     return "array";
+//   }
 
   get isArray(): boolean {
     return true;
@@ -1173,9 +1173,9 @@ export class SamplerType extends Type {
     this.access = access;
   }
 
-  get astNodeType(): string {
-    return "sampler";
-  }
+//   get astNodeType(): string {
+//     return "sampler";
+//   }
 }
 
 /**
@@ -1205,17 +1205,17 @@ export class StringExpr extends Expression {
     this.value = value;
   }
 
-  get astNodeType(): string {
-    return "stringExpr";
-  }
+//   get astNodeType(): string {
+//     return "stringExpr";
+//   }
 
-  toString(): string {
+  /* toString(): string {
     return this.value;
   }
 
   constEvaluateString(): string {
     return this.value;
-  }
+  } */
 }
 
 /**
@@ -1233,18 +1233,18 @@ export class CreateExpr extends Expression {
     this.args = args;
   }
 
-  get astNodeType(): string {
-    return "createExpr";
-  }
+//   get astNodeType(): string {
+//     return "createExpr";
+//   }
 
-  search(callback: (node: Node) => void): void {
-    callback(this);
-    if (this.args) {
-      for (const node of this.args) {
-        node.search(callback);
-      }
-    }
-  }
+//   search(callback: (node: Node) => void): void {
+//     callback(this);
+//     if (this.args) {
+//       for (const node of this.args) {
+//         node.search(callback);
+//       }
+//     }
+//   }
 
   constEvaluate(context: WgslExec, type?: Type[]): Data | null {
     if (type) {
@@ -1262,7 +1262,7 @@ export class CreateExpr extends Expression {
 export class CallExpr extends Expression {
   name: string;
   args: Expression[] | null;
-  cachedReturnValue: unknown = null;
+  // cachedReturnValue: unknown = null;
 
   constructor(name: string, args: Expression[] | null) {
     super();
@@ -1270,28 +1270,28 @@ export class CallExpr extends Expression {
     this.args = args;
   }
 
-  get astNodeType(): string {
-    return "callExpr";
-  }
+//   get astNodeType(): string {
+//     return "callExpr";
+//   }
 
-  setCachedReturnValue(value: any): void {
+  /* setCachedReturnValue(value: any): void {
     this.cachedReturnValue = value;
   }
 
   get isBuiltin(): boolean {
     return BuiltinFunctionNames.has(this.name);
-  }
+  } */
 
   constEvaluate(context: WgslExec, type?: Type[]): Data {
     return context.evalExpression(this, context.context);
   }
 
-  search(callback: (node: Node) => void) {
-    for (const node of this.args) {
-      node.search(callback);
-    }
-    callback(this);
-  }
+//   search(callback: (node: Node) => void) {
+//     for (const node of this.args) {
+//       node.search(callback);
+//     }
+//     callback(this);
+//   }
 }
 
 /**
@@ -1307,16 +1307,16 @@ export class VariableExpr extends Expression {
     this.name = name;
   }
 
-  get astNodeType(): string {
-    return "varExpr";
-  }
+//   get astNodeType(): string {
+//     return "varExpr";
+//   }
 
-  search(callback: (node: Node) => void) {
-    callback(this);
-    if (this.postfix) {
-      this.postfix.search(callback);
-    }
-  }
+//   search(callback: (node: Node) => void) {
+//     callback(this);
+//     if (this.postfix) {
+//       this.postfix.search(callback);
+//     }
+//   }
 
   constEvaluate(context: WgslExec, type?: Type[]): Data {
     return context.evalExpression(this, context.context);
@@ -1338,9 +1338,9 @@ export class ConstExpr extends Expression {
     this.initializer = initializer;
   }
 
-  get astNodeType(): string {
-    return "constExpr";
-  }
+//   get astNodeType(): string {
+//     return "constExpr";
+//   }
 
   constEvaluate(context: WgslExec, type?: Type[]): Data | null {
     const data = context.evalExpression(this.initializer, context.context);
@@ -1350,9 +1350,9 @@ export class ConstExpr extends Expression {
     return data;
   }
 
-  search(callback: (node: Node) => void): void {
-    this.initializer.search(callback);
-  }
+//   search(callback: (node: Node) => void): void {
+//     this.initializer.search(callback);
+//   }
 }
 
 /**
@@ -1370,9 +1370,9 @@ export class LiteralExpr extends Expression {
     this.type = type;
   }
 
-  get astNodeType(): string {
-    return "literalExpr";
-  }
+//   get astNodeType(): string {
+//     return "literalExpr";
+//   }
 
   constEvaluate(context: WgslExec, type?: Type[]): Data | null {
     if (type !== undefined) {
@@ -1424,13 +1424,13 @@ export class BitcastExpr extends Expression {
     this.value = value;
   }
 
-  get astNodeType(): string {
-    return "bitcastExpr";
-  }
+//   get astNodeType(): string {
+//     return "bitcastExpr";
+//   }
 
-  search(callback: (node: Node) => void): void {
-    this.value.search(callback);
-  }
+//   search(callback: (node: Node) => void): void {
+//     this.value.search(callback);
+//   }
 }
 
 /**
@@ -1438,28 +1438,28 @@ export class BitcastExpr extends Expression {
  * @extends Expression
  * @category AST
  */
-export class TypecastExpr extends Expression {
-  type: Type | null;
-  args: Expression[] | null;
-
-  constructor(type: Type | null, args: Expression[] | null) {
-    super();
-    this.type = type;
-    this.args = args;
-  }
-
-  get astNodeType(): string {
-    return "typecastExpr";
-  }
-
-  constEvaluate(context: WgslExec, type?: Type[]): Data | null {
-    return context.evalExpression(this, context.context);
-  }
-
-  search(callback: (node: Node) => void): void {
-    this.searchBlock(this.args, callback);
-  }
-}
+// export class TypecastExpr extends Expression {
+//   type: Type | null;
+//   args: Expression[] | null;
+// 
+//   constructor(type: Type | null, args: Expression[] | null) {
+//     super();
+//     this.type = type;
+//     this.args = args;
+//   }
+// 
+//   get astNodeType(): string {
+//     return "typecastExpr";
+//   }
+// 
+//   constEvaluate(context: WgslExec, type?: Type[]): Data | null {
+//     return context.evalExpression(this, context.context);
+//   }
+// 
+//   search(callback: (node: Node) => void): void {
+//     this.searchBlock(this.args, callback);
+//   }
+// }
 
 /**
  * @class ArrayIndex
@@ -1473,9 +1473,9 @@ export class ArrayIndex extends Expression {
     this.index = index;
   }
 
-  search(callback: (node: Node) => void): void {
-    this.index.search(callback);
-  }
+//   search(callback: (node: Node) => void): void {
+//     this.index.search(callback);
+//   }
 }
 
 /**
@@ -1505,17 +1505,17 @@ export class UnaryOperator extends Operator {
     this.right = right;
   }
 
-  get astNodeType(): string {
-    return "unaryOp";
-  }
+//   get astNodeType(): string {
+//     return "unaryOp";
+//   }
 
   constEvaluate(context: WgslExec, type?: Type[]): Data | null {
     return context.evalExpression(this, context.context);
   }
 
-  search(callback: (node: Node) => void): void {
-    this.right.search(callback);
-  }
+//   search(callback: (node: Node) => void): void {
+//     this.right.search(callback);
+//   }
 }
 
 /**
@@ -1536,11 +1536,11 @@ export class BinaryOperator extends Operator {
     this.right = right;
   }
 
-  get astNodeType(): string {
-    return "binaryOp";
-  }
+//   get astNodeType(): string {
+//     return "binaryOp";
+//   }
 
-  _getPromotedType(t1: Type, t2: Type): Type {
+  /* _getPromotedType(t1: Type, t2: Type): Type {
     if (t1.name === t2.name) {
       return t1;
     }
@@ -1551,16 +1551,16 @@ export class BinaryOperator extends Operator {
       return Type.u32;
     }
     return Type.i32;
-  }
+  } */
 
   constEvaluate(context: WgslExec, type?: Type[]): Data | null {
     return context.evalExpression(this, context.context);
   }
 
-  search(callback: (node: Node) => void): void {
-    this.left.search(callback);
-    this.right.search(callback);
-  }
+//   search(callback: (node: Node) => void): void {
+//     this.left.search(callback);
+//     this.right.search(callback);
+//   }
 }
 
 /**
@@ -1568,66 +1568,66 @@ export class BinaryOperator extends Operator {
  * @extends Node
  * @category AST
  */
-export class SwitchCase extends Node {
-  body: Statement[];
+// export class SwitchCase extends Node {
+//   body: Statement[];
+// 
+//   constructor(body: Statement[]) {
+//     super();
+//     this.body = body;
+//   }
+// 
+//   search(callback: (node: Node) => void): void {
+//     callback(this);
+//     this.searchBlock(this.body, callback);
+//   }
+// }
 
-  constructor(body: Statement[]) {
-    super();
-    this.body = body;
-  }
-
-  search(callback: (node: Node) => void): void {
-    callback(this);
-    this.searchBlock(this.body, callback);
-  }
-}
-
-export class DefaultSelector extends Expression {
-  get astNodeType(): string {
-    return "default";
-  }
-}
+// export class DefaultSelector extends Expression {
+//   get astNodeType(): string {
+//     return "default";
+//   }
+// }
 
 /**
  * @class Case
  * @extends SwitchCase
  * @category AST
  */
-export class Case extends SwitchCase {
-  selectors: Expression[];
-
-  constructor(selectors: Expression[], body: Statement[]) {
-    super(body);
-    this.selectors = selectors;
-  }
-
-  get astNodeType(): string {
-    return "case";
-  }
-
-  search(callback: (node: Node) => void): void {
-    this.searchBlock(this.body, callback);
-  }
-}
+// export class Case extends SwitchCase {
+//   selectors: Expression[];
+// 
+//   constructor(selectors: Expression[], body: Statement[]) {
+//     super(body);
+//     this.selectors = selectors;
+//   }
+// 
+//   get astNodeType(): string {
+//     return "case";
+//   }
+// 
+//   search(callback: (node: Node) => void): void {
+//     this.searchBlock(this.body, callback);
+//   }
+// }
 
 /**
  * @class Default
  * @extends SwitchCase
  * @category AST
  */
-export class Default extends SwitchCase {
-  constructor(body: Statement[]) {
-    super(body);
-  }
-
-  get astNodeType(): string {
-    return "default";
-  }
-
-  search(callback: (node: Node) => void): void {
-    this.searchBlock(this.body, callback);
-  }
-}
+// export class Default extends SwitchCase {
+//   constructor(body: Statement[]) {
+//     super(body);
+//   }
+// 
+//   get astNodeType(): string {
+//     return "default";
+//   }
+// 
+//   search(callback: (node: Node) => void): void {
+//     this.searchBlock(this.body, callback);
+//   }
+// }
 
 /**
  * @class Argument
@@ -1646,9 +1646,9 @@ export class Argument extends Node {
     this.attributes = attributes;
   }
 
-  get astNodeType(): string {
-    return "argument";
-  }
+//   get astNodeType(): string {
+//     return "argument";
+//   }
 }
 
 /**
@@ -1656,25 +1656,25 @@ export class Argument extends Node {
  * @extends Node
  * @category AST
  */
-export class ElseIf extends Node {
-  condition: Expression;
-  body: Statement[];
-
-  constructor(condition: Expression, body: Statement[]) {
-    super();
-    this.condition = condition;
-    this.body = body;
-  }
-
-  get astNodeType(): string {
-    return "elseif";
-  }
-
-  search(callback: (node: Node) => void): void {
-    this.condition.search(callback);
-    this.searchBlock(this.body, callback);
-  }
-}
+// export class ElseIf extends Node {
+//   condition: Expression;
+//   body: Statement[];
+// 
+//   constructor(condition: Expression, body: Statement[]) {
+//     super();
+//     this.condition = condition;
+//     this.body = body;
+//   }
+// 
+//   get astNodeType(): string {
+//     return "elseif";
+//   }
+// 
+//   search(callback: (node: Node) => void): void {
+//     this.condition.search(callback);
+//     this.searchBlock(this.body, callback);
+//   }
+// }
 
 /**
  * @class Member
@@ -1697,9 +1697,9 @@ export class Member extends Node {
     this.attributes = attributes;
   }
 
-  get astNodeType(): string {
-    return "member";
-  }
+//   get astNodeType(): string {
+//     return "member";
+//   }
 }
 
 /**
@@ -1717,9 +1717,9 @@ export class Attribute extends Node {
     this.value = value;
   }
 
-  get astNodeType(): string {
-    return "attribute";
-  }
+//   get astNodeType(): string {
+//     return "attribute";
+//   }
 }
 
 
@@ -1739,9 +1739,9 @@ export abstract class Data {
 
   abstract clone(): Data;
 
-  setDataValue(exec: ExecInterface, value: Data, postfix: Expression | null, context: ExecContext): void {
+  /* setDataValue(exec: ExecInterface, value: Data, postfix: Expression | null, context: ExecContext): void {
       console.error(`SetDataValue: Not implemented for ${this.constructor.name}`);
-  }
+  } */
 
   getSubData(exec: ExecInterface, postfix: Expression | null, context: ExecContext): Data | null {
       console.error(`GetDataValue: Not implemented for ${this.constructor.name}`);
@@ -1753,19 +1753,19 @@ export abstract class Data {
   }
 }
 
-export class ControlData extends Data {
-  constructor(typeInfo: TypeInfo, parent: Data | null) {
-      super(typeInfo, parent);
-  }
-
-  clone(): Data {
-    return this;
-  }
-
-  toString(): string {
-      return this.typeInfo.name;
-  }
-}
+// export class ControlData extends Data {
+//   constructor(typeInfo: TypeInfo, parent: Data | null) {
+//       super(typeInfo, parent);
+//   }
+// 
+//   clone(): Data {
+//     return this;
+//   }
+// 
+//   toString(): string {
+//       return this.typeInfo.name;
+//   }
+// }
 
 export class VoidData extends Data {
   constructor() {
@@ -1795,9 +1795,9 @@ export class PointerData extends Data {
     return this;
   }
 
-  setDataValue(exec: ExecInterface, value: Data, postfix: Expression | null, context: ExecContext): void {
+  /* setDataValue(exec: ExecInterface, value: Data, postfix: Expression | null, context: ExecContext): void {
     this.reference.setDataValue(exec, value, postfix, context);
-  }
+  } */
 
   getSubData(exec: ExecInterface, postfix: Expression | null, context: ExecContext): Data | null {
     if (postfix) {
@@ -1858,7 +1858,7 @@ export class ScalarData extends Data {
     this.data[0] = v;
   }
 
-  setDataValue(exec: ExecInterface, value: Data, postfix: Expression | null, context: ExecContext): void {
+  /* setDataValue(exec: ExecInterface, value: Data, postfix: Expression | null, context: ExecContext): void {
     if (postfix) {
       console.error(`SetDataValue: Scalar data does not support postfix`, postfix);
       return;
@@ -1878,7 +1878,7 @@ export class ScalarData extends Data {
     }
 
     this.data[0] = v;
-  }
+  } */
 
   getSubData(exec: ExecInterface, postfix: Expression | null, context: ExecContext): Data | null {
     if (postfix) {
@@ -1982,7 +1982,7 @@ export class VectorData extends Data {
     throw new Error(`VectorData: Invalid data type`);
   }
 
-  setDataValue(exec: ExecInterface, value: Data, postfix: Expression | null, context: ExecContext): void {
+  /* setDataValue(exec: ExecInterface, value: Data, postfix: Expression | null, context: ExecContext): void {
     if (postfix instanceof StringExpr) {
       console.error("TODO: Set vector postfix");
       return;
@@ -1994,7 +1994,7 @@ export class VectorData extends Data {
     }
 
     this.data = value.data;
-  }
+  } */
 
   getSubData(exec: ExecInterface, postfix: Expression | null, context: ExecContext): Data | null {
     if (postfix === null) {
@@ -2140,7 +2140,7 @@ export class MatrixData extends Data {
     return new MatrixData(new Float32Array(this.data), this.typeInfo, null);
   }
 
-  setDataValue(exec: ExecInterface, value: Data, postfix: Expression | null, context: ExecContext): void {
+  /* setDataValue(exec: ExecInterface, value: Data, postfix: Expression | null, context: ExecContext): void {
     if (postfix instanceof StringExpr) {
       console.error("TODO: Set matrix postfix");
       return;
@@ -2152,7 +2152,7 @@ export class MatrixData extends Data {
     }
 
     this.data = value.data;
-  }
+  } */
 
   getSubData(exec: ExecInterface, postfix: Expression | null, context: ExecContext): Data | null {
     if (postfix === null) {
@@ -2261,7 +2261,7 @@ export class TypedData extends Data {
     return new TypedData(cloned.buffer, this.typeInfo, 0, null);
   }
 
-  setDataValue(exec: ExecInterface, value: Data, postfix: Expression | null, context: ExecContext): void {
+  /* setDataValue(exec: ExecInterface, value: Data, postfix: Expression | null, context: ExecContext): void {
     if (value === null) {
       console.log(`setDataValue: NULL data.`);
       return;
@@ -2368,7 +2368,7 @@ export class TypedData extends Data {
     }
 
     this.setData(exec, value, typeInfo, offset, context);
-  }
+  } */
 
   setData(exec: ExecInterface, value: Data, typeInfo: TypeInfo, offset: number, context: ExecContext): void {
     const typeName = typeInfo.getTypeName();

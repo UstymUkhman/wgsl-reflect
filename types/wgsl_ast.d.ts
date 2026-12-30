@@ -12,18 +12,7 @@ export declare class Node {
     id: number;
     line: number;
     constructor();
-    get isAstNode(): boolean;
-    get astNodeType(): string;
-    search(callback: (node: Node) => void): void;
-    searchBlock(block: Node[] | null, callback: (node: Node) => void): void;
     constEvaluate(context: WgslExec, type?: Type[]): Data | null;
-    constEvaluateString(context: WgslExec): string;
-}
-export declare class _BlockStart extends Node {
-    static readonly instance: _BlockStart;
-}
-export declare class _BlockEnd extends Node {
-    static readonly instance: _BlockEnd;
 }
 /**
  * @class Statement
@@ -47,8 +36,6 @@ export declare class Function extends Statement {
     endLine: number;
     calls: Set<Function>;
     constructor(name: string, args: Argument[], returnType: Type | null, body: Statement[], startLine: number, endLine: number);
-    get astNodeType(): string;
-    search(callback: (node: Node) => void): void;
 }
 /**
  * @class StaticAssert
@@ -58,47 +45,22 @@ export declare class Function extends Statement {
 export declare class StaticAssert extends Statement {
     expression: Expression;
     constructor(expression: Expression);
-    get astNodeType(): string;
-    search(callback: (node: Node) => void): void;
 }
 /**
  * @class While
  * @extends Statement
  * @category AST
  */
-export declare class While extends Statement {
-    condition: Expression;
-    body: Statement[];
-    constructor(condition: Expression, body: Statement[]);
-    get astNodeType(): string;
-    search(callback: (node: Node) => void): void;
-}
 /**
  * @class Continuing
  * @extends Statement
  * @category AST
  */
-export declare class Continuing extends Statement {
-    body: Statement[];
-    loopId: number;
-    constructor(body: Statement[], loopId: number);
-    get astNodeType(): string;
-    search(callback: (node: Node) => void): void;
-}
 /**
  * @class For
  * @extends Statement
  * @category AST
  */
-export declare class For extends Statement {
-    init: Statement | null;
-    condition: Expression | null;
-    increment: Statement | null;
-    body: Statement[];
-    constructor(init: Statement | null, condition: Expression | null, increment: Statement | null, body: Statement[]);
-    get astNodeType(): string;
-    search(callback: (node: Node) => void): void;
-}
 /**
  * @class Var
  * @extends Statement
@@ -112,8 +74,6 @@ export declare class Var extends Statement {
     value: Expression | null;
     attributes: Attribute[] | null;
     constructor(name: string, type: Type | null, storage: string | null, access: string | null, value: Expression | null);
-    get astNodeType(): string;
-    search(callback: (node: Node) => void): void;
 }
 /**
  * @class Override
@@ -126,8 +86,6 @@ export declare class Override extends Statement {
     value: Expression | null;
     attributes: Attribute[] | null;
     constructor(name: string, type: Type | null, value: Expression | null);
-    get astNodeType(): string;
-    search(callback: (node: Node) => void): void;
 }
 /**
  * @class Let
@@ -142,8 +100,6 @@ export declare class Let extends Statement {
     value: Expression | null;
     attributes: Attribute[] | null;
     constructor(name: string, type: Type | null, storage: string | null, access: string | null, value: Expression | null);
-    get astNodeType(): string;
-    search(callback: (node: Node) => void): void;
 }
 /**
  * @class Const
@@ -158,120 +114,43 @@ export declare class Const extends Statement {
     value: Expression;
     attributes: Attribute[] | null;
     constructor(name: string, type: Type | null, storage: string | null, access: string | null, value: Expression);
-    get astNodeType(): string;
     constEvaluate(context: WgslExec, type?: Type[]): Data | null;
-    search(callback: (node: Node) => void): void;
-}
-export declare enum IncrementOperator {
-    increment = "++",
-    decrement = "--"
-}
-export declare namespace IncrementOperator {
-    function parse(val: string): IncrementOperator;
 }
 /**
  * @class Increment
  * @extends Statement
  * @category AST
  */
-export declare class Increment extends Statement {
-    operator: IncrementOperator;
-    variable: Expression;
-    constructor(operator: IncrementOperator, variable: Expression);
-    get astNodeType(): string;
-    search(callback: (node: Node) => void): void;
-}
-export declare enum AssignOperator {
-    assign = "=",
-    addAssign = "+=",
-    subtractAssign = "-=",
-    multiplyAssign = "*=",
-    divideAssign = "/=",
-    moduloAssign = "%=",
-    andAssign = "&=",
-    orAssign = "|=",
-    xorAssign = "^=",
-    shiftLeftAssign = "<<=",
-    shiftRightAssign = ">>="
-}
-export declare namespace AssignOperator {
-    function parse(val: string): AssignOperator;
-}
 /**
  * @class Assign
  * @extends Statement
  * @category AST
  */
-export declare class Assign extends Statement {
-    operator: AssignOperator;
-    variable: Expression;
-    value: Expression;
-    constructor(operator: AssignOperator, variable: Expression, value: Expression);
-    get astNodeType(): string;
-    search(callback: (node: Node) => void): void;
-}
 /**
  * @class Call
  * @extends Statement
  * @category AST
  */
-export declare class Call extends Statement {
-    name: string;
-    args: Expression[];
-    constructor(name: string, args: Expression[]);
-    get astNodeType(): string;
-    isBuiltin(): boolean;
-    search(callback: (node: Node) => void): void;
-}
 /**
  * @class Loop
  * @extends Statement
  * @category AST
  */
-export declare class Loop extends Statement {
-    body: Statement[];
-    continuing: Continuing | null;
-    constructor(body: Statement[], continuing: Continuing | null);
-    get astNodeType(): string;
-    search(callback: (node: Node) => void): void;
-}
 /**
  * @class Switch
  * @extends Statement
  * @category AST
  */
-export declare class Switch extends Statement {
-    condition: Expression;
-    cases: SwitchCase[];
-    constructor(condition: Expression, cases: SwitchCase[]);
-    get astNodeType(): string;
-    search(callback: (node: Node) => void): void;
-}
 /**
  * @class If
  * @extends Statement
  * @category AST
  */
-export declare class If extends Statement {
-    condition: Expression;
-    body: Statement[];
-    elseif: ElseIf[] | null;
-    else: Statement[] | null;
-    constructor(condition: Expression, body: Statement[], elseif: ElseIf[] | null, _else: Statement[] | null);
-    get astNodeType(): string;
-    search(callback: (node: Node) => void): void;
-}
 /**
  * @class Return
  * @extends Statement
  * @category AST
  */
-export declare class Return extends Statement {
-    value: Expression;
-    constructor(value: Expression);
-    get astNodeType(): string;
-    search(callback: (node: Node) => void): void;
-}
 /**
  * @class Enable
  * @extends Statement
@@ -280,7 +159,6 @@ export declare class Return extends Statement {
 export declare class Enable extends Statement {
     name: string;
     constructor(name: string);
-    get astNodeType(): string;
 }
 /**
  * @class Requires
@@ -290,7 +168,6 @@ export declare class Enable extends Statement {
 export declare class Requires extends Statement {
     extensions: string[];
     constructor(extensions: string[]);
-    get astNodeType(): string;
 }
 /**
  * @class Diagnostic
@@ -301,7 +178,6 @@ export declare class Diagnostic extends Statement {
     severity: string;
     rule: string;
     constructor(severity: string, rule: string);
-    get astNodeType(): string;
 }
 /**
  * @class Alias
@@ -312,35 +188,22 @@ export declare class Alias extends Statement {
     name: string;
     type: Type;
     constructor(name: string, type: Type);
-    get astNodeType(): string;
 }
 /**
  * @class Discard
  * @extends Statement
  * @category AST
  */
-export declare class Discard extends Statement {
-    get astNodeType(): string;
-}
 /**
  * @class Break
  * @extends Statement
  * @category AST
  */
-export declare class Break extends Statement {
-    condition: Expression | null;
-    loopId: number;
-    get astNodeType(): string;
-}
 /**
  * @class Continue
  * @extends Statement
  * @category AST
  */
-export declare class Continue extends Statement {
-    loopId: number;
-    get astNodeType(): string;
-}
 /**
  * @class Type
  * @extends Statement
@@ -350,7 +213,6 @@ export declare class Type extends Statement {
     name: string;
     attributes: Attribute[] | null;
     constructor(name: string);
-    get astNodeType(): string;
     get isStruct(): boolean;
     get isArray(): boolean;
     static x32: Type;
@@ -360,8 +222,6 @@ export declare class Type extends Statement {
     static f16: Type;
     static bool: Type;
     static void: Type;
-    static _priority: Map<string, number>;
-    static maxFormatType(x: Type[]): Type;
     getTypeName(): string;
 }
 /**
@@ -383,10 +243,7 @@ export declare class Struct extends Type {
     startLine: number;
     endLine: number;
     constructor(name: string, members: Member[], startLine: number, endLine: number);
-    get astNodeType(): string;
     get isStruct(): boolean;
-    getMemberIndex(name: string): number;
-    search(callback: (node: Node) => void): void;
 }
 /**
  * @class TemplateType
@@ -397,7 +254,6 @@ export declare class TemplateType extends Type {
     format: Type | null;
     access: string | null;
     constructor(name: string, format: Type | null, access: string | null);
-    get astNodeType(): string;
     getTypeName(): string;
     static vec2f: TemplateType;
     static vec3f: TemplateType;
@@ -461,7 +317,6 @@ export declare class PointerType extends Type {
     type: Type | null;
     access: string | null;
     constructor(name: string, storage: string, type: Type | null, access: string | null);
-    get astNodeType(): string;
 }
 /**
  * @class ArrayType
@@ -473,7 +328,6 @@ export declare class ArrayType extends Type {
     format: Type | null;
     count: number;
     constructor(name: string, attributes: Attribute[] | null, format: Type | null, count: number);
-    get astNodeType(): string;
     get isArray(): boolean;
 }
 /**
@@ -485,7 +339,6 @@ export declare class SamplerType extends Type {
     format: Type | string | null;
     access: string | null;
     constructor(name: string, format: Type | string | null, access: string | null);
-    get astNodeType(): string;
 }
 /**
  * @class Expression
@@ -505,9 +358,6 @@ export declare class Expression extends Node {
 export declare class StringExpr extends Expression {
     value: string;
     constructor(value: string);
-    get astNodeType(): string;
-    toString(): string;
-    constEvaluateString(): string;
 }
 /**
  * @class CreateExpr
@@ -518,8 +368,6 @@ export declare class CreateExpr extends Expression {
     type: Type | null;
     args: Expression[] | null;
     constructor(type: Type | null, args: Expression[] | null);
-    get astNodeType(): string;
-    search(callback: (node: Node) => void): void;
     constEvaluate(context: WgslExec, type?: Type[]): Data | null;
 }
 /**
@@ -530,13 +378,8 @@ export declare class CreateExpr extends Expression {
 export declare class CallExpr extends Expression {
     name: string;
     args: Expression[] | null;
-    cachedReturnValue: unknown;
     constructor(name: string, args: Expression[] | null);
-    get astNodeType(): string;
-    setCachedReturnValue(value: any): void;
-    get isBuiltin(): boolean;
     constEvaluate(context: WgslExec, type?: Type[]): Data;
-    search(callback: (node: Node) => void): void;
 }
 /**
  * @class VariableExpr
@@ -546,8 +389,6 @@ export declare class CallExpr extends Expression {
 export declare class VariableExpr extends Expression {
     name: string;
     constructor(name: string);
-    get astNodeType(): string;
-    search(callback: (node: Node) => void): void;
     constEvaluate(context: WgslExec, type?: Type[]): Data;
 }
 /**
@@ -559,9 +400,7 @@ export declare class ConstExpr extends Expression {
     name: string;
     initializer: Expression;
     constructor(name: string, initializer: Expression);
-    get astNodeType(): string;
     constEvaluate(context: WgslExec, type?: Type[]): Data | null;
-    search(callback: (node: Node) => void): void;
 }
 /**
  * @class LiteralExpr
@@ -572,7 +411,6 @@ export declare class LiteralExpr extends Expression {
     value: Data;
     type: Type;
     constructor(value: Data, type: Type);
-    get astNodeType(): string;
     constEvaluate(context: WgslExec, type?: Type[]): Data | null;
     get isScalar(): boolean;
     get isVector(): boolean;
@@ -588,22 +426,12 @@ export declare class BitcastExpr extends Expression {
     type: Type | null;
     value: Expression;
     constructor(type: Type | null, value: Expression);
-    get astNodeType(): string;
-    search(callback: (node: Node) => void): void;
 }
 /**
  * @class TypecastExpr
  * @extends Expression
  * @category AST
  */
-export declare class TypecastExpr extends Expression {
-    type: Type | null;
-    args: Expression[] | null;
-    constructor(type: Type | null, args: Expression[] | null);
-    get astNodeType(): string;
-    constEvaluate(context: WgslExec, type?: Type[]): Data | null;
-    search(callback: (node: Node) => void): void;
-}
 /**
  * @class ArrayIndex
  * @extends Expression
@@ -612,7 +440,6 @@ export declare class TypecastExpr extends Expression {
 export declare class ArrayIndex extends Expression {
     index: Expression;
     constructor(index: Expression);
-    search(callback: (node: Node) => void): void;
 }
 /**
  * @class Operator
@@ -632,9 +459,7 @@ export declare class UnaryOperator extends Operator {
     operator: string;
     right: Expression;
     constructor(operator: string, right: Expression);
-    get astNodeType(): string;
     constEvaluate(context: WgslExec, type?: Type[]): Data | null;
-    search(callback: (node: Node) => void): void;
 }
 /**
  * @class BinaryOperator
@@ -647,45 +472,23 @@ export declare class BinaryOperator extends Operator {
     left: Expression;
     right: Expression;
     constructor(operator: string, left: Expression, right: Expression);
-    get astNodeType(): string;
-    _getPromotedType(t1: Type, t2: Type): Type;
     constEvaluate(context: WgslExec, type?: Type[]): Data | null;
-    search(callback: (node: Node) => void): void;
 }
 /**
  * @class SwitchCase
  * @extends Node
  * @category AST
  */
-export declare class SwitchCase extends Node {
-    body: Statement[];
-    constructor(body: Statement[]);
-    search(callback: (node: Node) => void): void;
-}
-export declare class DefaultSelector extends Expression {
-    get astNodeType(): string;
-}
 /**
  * @class Case
  * @extends SwitchCase
  * @category AST
  */
-export declare class Case extends SwitchCase {
-    selectors: Expression[];
-    constructor(selectors: Expression[], body: Statement[]);
-    get astNodeType(): string;
-    search(callback: (node: Node) => void): void;
-}
 /**
  * @class Default
  * @extends SwitchCase
  * @category AST
  */
-export declare class Default extends SwitchCase {
-    constructor(body: Statement[]);
-    get astNodeType(): string;
-    search(callback: (node: Node) => void): void;
-}
 /**
  * @class Argument
  * @extends Node
@@ -696,20 +499,12 @@ export declare class Argument extends Node {
     type: Type;
     attributes: Attribute[] | null;
     constructor(name: string, type: Type, attributes: Attribute[] | null);
-    get astNodeType(): string;
 }
 /**
  * @class ElseIf
  * @extends Node
  * @category AST
  */
-export declare class ElseIf extends Node {
-    condition: Expression;
-    body: Statement[];
-    constructor(condition: Expression, body: Statement[]);
-    get astNodeType(): string;
-    search(callback: (node: Node) => void): void;
-}
 /**
  * @class Member
  * @extends Node
@@ -720,7 +515,6 @@ export declare class Member extends Node {
     type: Type | null;
     attributes: Attribute[] | null;
     constructor(name: string, type: Type | null, attributes: Attribute[] | null);
-    get astNodeType(): string;
 }
 /**
  * @class Attribute
@@ -731,7 +525,6 @@ export declare class Attribute extends Node {
     name: string;
     value: string | string[] | null;
     constructor(name: string, value: string | string[] | null);
-    get astNodeType(): string;
 }
 export declare abstract class Data {
     static _id: number;
@@ -740,13 +533,7 @@ export declare abstract class Data {
     id: number;
     constructor(typeInfo: TypeInfo, parent: Data | null);
     abstract clone(): Data;
-    setDataValue(exec: ExecInterface, value: Data, postfix: Expression | null, context: ExecContext): void;
     getSubData(exec: ExecInterface, postfix: Expression | null, context: ExecContext): Data | null;
-    toString(): string;
-}
-export declare class ControlData extends Data {
-    constructor(typeInfo: TypeInfo, parent: Data | null);
-    clone(): Data;
     toString(): string;
 }
 export declare class VoidData extends Data {
@@ -759,7 +546,6 @@ export declare class PointerData extends Data {
     reference: Data;
     constructor(reference: Data);
     clone(): Data;
-    setDataValue(exec: ExecInterface, value: Data, postfix: Expression | null, context: ExecContext): void;
     getSubData(exec: ExecInterface, postfix: Expression | null, context: ExecContext): Data | null;
     toString(): string;
 }
@@ -769,7 +555,6 @@ export declare class ScalarData extends Data {
     clone(): Data;
     get value(): number;
     set value(v: number);
-    setDataValue(exec: ExecInterface, value: Data, postfix: Expression | null, context: ExecContext): void;
     getSubData(exec: ExecInterface, postfix: Expression | null, context: ExecContext): Data | null;
     toString(): string;
 }
@@ -777,7 +562,6 @@ export declare class VectorData extends Data {
     data: Int32Array | Uint32Array | Float32Array;
     constructor(value: number[] | Float32Array | Uint32Array | Int32Array, typeInfo: TypeInfo, parent?: Data | null);
     clone(): Data;
-    setDataValue(exec: ExecInterface, value: Data, postfix: Expression | null, context: ExecContext): void;
     getSubData(exec: ExecInterface, postfix: Expression | null, context: ExecContext): Data | null;
     toString(): string;
 }
@@ -785,7 +569,6 @@ export declare class MatrixData extends Data {
     data: Float32Array;
     constructor(value: number[] | Float32Array, typeInfo: TypeInfo, parent?: Data | null);
     clone(): Data;
-    setDataValue(exec: ExecInterface, value: Data, postfix: Expression | null, context: ExecContext): void;
     getSubData(exec: ExecInterface, postfix: Expression | null, context: ExecContext): Data | null;
     toString(): string;
 }
@@ -794,7 +577,6 @@ export declare class TypedData extends Data {
     offset: number;
     constructor(data: ArrayBuffer | Float32Array | Uint32Array | Int32Array | Uint8Array | Int8Array, typeInfo: TypeInfo, offset?: number, parent?: Data | null);
     clone(): Data;
-    setDataValue(exec: ExecInterface, value: Data, postfix: Expression | null, context: ExecContext): void;
     setData(exec: ExecInterface, value: Data, typeInfo: TypeInfo, offset: number, context: ExecContext): void;
     getSubData(exec: ExecInterface, postfix: Expression | null, context: ExecContext): Data | null;
     toArray(): number[] | Float32Array | Int32Array | Uint32Array | null;
