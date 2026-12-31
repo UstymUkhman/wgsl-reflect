@@ -25,7 +25,7 @@ export class TokenTypes {
   static readonly none = new TokenType("", TokenClass.reserved, "");
   static readonly eof = new TokenType("EOF", TokenClass.token, "");
 
-  static readonly reserved = {
+  /* static readonly reserved = {
     asm: new TokenType("asm", TokenClass.reserved, "asm"),
     bf16: new TokenType("bf16", TokenClass.reserved, "bf16"),
     do: new TokenType("do", TokenClass.reserved, "do"),
@@ -47,7 +47,7 @@ export class TokenTypes {
     using: new TokenType("using", TokenClass.reserved, "using"),
     vec: new TokenType("vec", TokenClass.reserved, "vec"),
     void: new TokenType("void", TokenClass.reserved, "void"),
-  };
+  }; */
 
   static readonly keywords = {
     array: new TokenType("array", TokenClass.keyword, "array"),
@@ -150,44 +150,44 @@ export class TokenTypes {
     vec3: new TokenType("vec3", TokenClass.keyword, "vec3"),
     vec4: new TokenType("vec4", TokenClass.keyword, "vec4"),
     bitcast: new TokenType("bitcast", TokenClass.keyword, "bitcast"),
-    block: new TokenType("block", TokenClass.keyword, "block"),
+    diagnostic: new TokenType("diagnostic", TokenClass.keyword, "diagnostic"),
+    enable: new TokenType("enable", TokenClass.keyword, "enable"),
+    false: new TokenType("false", TokenClass.keyword, "false"),
+    fn: new TokenType("fn", TokenClass.keyword, "fn"),
+    let: new TokenType("let", TokenClass.keyword, "let"),
+    const: new TokenType("const", TokenClass.keyword, "const"),
+    requires: new TokenType("requires", TokenClass.keyword, "requires"),
+    true: new TokenType("true", TokenClass.keyword, "true"),
+    alias: new TokenType("alias", TokenClass.keyword, "alias"),
+    var: new TokenType("var", TokenClass.keyword, "var"),
+    override: new TokenType("override", TokenClass.keyword, "override"),
+    /* block: new TokenType("block", TokenClass.keyword, "block"),
     break: new TokenType("break", TokenClass.keyword, "break"),
     case: new TokenType("case", TokenClass.keyword, "case"),
     continue: new TokenType("continue", TokenClass.keyword, "continue"),
     continuing: new TokenType("continuing", TokenClass.keyword, "continuing"),
     default: new TokenType("default", TokenClass.keyword, "default"),
-    diagnostic: new TokenType("diagnostic", TokenClass.keyword, "diagnostic"),
     discard: new TokenType("discard", TokenClass.keyword, "discard"),
     else: new TokenType("else", TokenClass.keyword, "else"),
-    enable: new TokenType("enable", TokenClass.keyword, "enable"),
     fallthrough: new TokenType(
       "fallthrough",
       TokenClass.keyword,
       "fallthrough"
     ),
-    false: new TokenType("false", TokenClass.keyword, "false"),
-    fn: new TokenType("fn", TokenClass.keyword, "fn"),
     for: new TokenType("for", TokenClass.keyword, "for"),
     function: new TokenType("function", TokenClass.keyword, "function"),
     if: new TokenType("if", TokenClass.keyword, "if"),
-    let: new TokenType("let", TokenClass.keyword, "let"),
-    const: new TokenType("const", TokenClass.keyword, "const"),
     loop: new TokenType("loop", TokenClass.keyword, "loop"),
     while: new TokenType("while", TokenClass.keyword, "while"),
     private: new TokenType("private", TokenClass.keyword, "private"),
     read: new TokenType("read", TokenClass.keyword, "read"),
     read_write: new TokenType("read_write", TokenClass.keyword, "read_write"),
     return: new TokenType("return", TokenClass.keyword, "return"),
-    requires: new TokenType("requires", TokenClass.keyword, "requires"),
     storage: new TokenType("storage", TokenClass.keyword, "storage"),
     immediate: new TokenType("immediate", TokenClass.keyword, "immediate"),
     switch: new TokenType("switch", TokenClass.keyword, "switch"),
-    true: new TokenType("true", TokenClass.keyword, "true"),
-    alias: new TokenType("alias", TokenClass.keyword, "alias"),
     type: new TokenType("type", TokenClass.keyword, "type"),
     uniform: new TokenType("uniform", TokenClass.keyword, "uniform"),
-    var: new TokenType("var", TokenClass.keyword, "var"),
-    override: new TokenType("override", TokenClass.keyword, "override"),
     workgroup: new TokenType("workgroup", TokenClass.keyword, "workgroup"),
     write: new TokenType("write", TokenClass.keyword, "write"),
     r8unorm: new TokenType("r8unorm", TokenClass.keyword, "r8unorm"),
@@ -253,7 +253,7 @@ export class TokenTypes {
       "static_assert",
       TokenClass.keyword,
       "static_assert"
-    ),
+    ), */
     const_assert: new TokenType(
       "const_assert",
       TokenClass.keyword,
@@ -412,20 +412,20 @@ export class TokenTypes {
     ident: this.tokens.ident,
   };
 
-  static readonly storage_class = [
+  static readonly storage_class = [this.tokens.ident] /* [
     this.keywords.function,
     this.keywords.private,
     this.keywords.workgroup,
     this.keywords.uniform,
     this.keywords.storage,
     this.keywords.immediate,
-  ];
+  ] */;
 
-  static readonly access_mode = [
+  static readonly access_mode = [this.tokens.ident] /* [
     this.keywords.read,
     this.keywords.write,
     this.keywords.read_write,
-  ];
+  ] */;
 
   static readonly sampler_type = [
     this.keywords.sampler,
@@ -470,7 +470,7 @@ export class TokenTypes {
     ...this.texture_external_type,
   ];
 
-  static readonly texel_format = [
+  static readonly texel_format = [this.tokens.ident] /* [
     this.keywords.r8unorm,
     this.keywords.r8snorm,
     this.keywords.r8uint,
@@ -506,7 +506,7 @@ export class TokenTypes {
     this.keywords.rgba32uint,
     this.keywords.rgba32sint,
     this.keywords.rgba32float,
-  ];
+  ] */;
 
   static readonly const_literal = [
     this.tokens.int_literal,
@@ -552,7 +552,7 @@ export class TokenTypes {
 
   // The grammar calls out 'block', but attribute grammar is defined to use a 'ident'.
   // The attribute grammar should be ident | block.
-  static readonly attribute_name = [this.tokens.ident, this.keywords.block, this.keywords.diagnostic];
+  static readonly attribute_name = [this.tokens.ident, this.keywords.diagnostic]; // this.keywords.block,
 
   static readonly assignment_operators = [
     this.tokens.equal,

@@ -8,11 +8,11 @@ import { Type, Struct, Alias, /* Override, */ Var, type Node, Function, /* Varia
     PointerType */ } from "../wgsl_ast.js";
 // import { _BlockStart, _BlockEnd } from "../wgsl_ast.js";
 import { FunctionInfo, VariableInfo, AliasInfo, /* OverrideInfo, PointerInfo, */
-  StructInfo, TypeInfo, MemberInfo, ArrayInfo, TemplateInfo, // OutputInfo,
+  StructInfo, TypeInfo, MemberInfo, ArrayInfo, /* TemplateInfo, OutputInfo, */
   InputInfo, /* ArgumentInfo, */ ResourceType, EntryFunctions } from "./info.js";
 // import { isArray } from "../utils/cast.js";
- 
-class _FunctionResources {
+
+/* class _FunctionResources {
   node: Function;
   resources: VariableInfo[] | null = null;
   inUse: boolean = false;
@@ -20,7 +20,7 @@ class _FunctionResources {
   constructor(node: Function) {
     this.node = node;
   }
-}
+} */
 
 class _TypeSize {
   align: number;
@@ -55,7 +55,7 @@ export class Reflect {
   functions: FunctionInfo[] = [];
 
   _types: Map<Type, TypeInfo> = new Map();
-  _functions: Map<string, _FunctionResources> = new Map();
+  // _functions: Map<string, _FunctionResources> = new Map();
 
   _isStorageTexture(type: TypeInfo): boolean {
     return (
@@ -67,11 +67,11 @@ export class Reflect {
   }
 
   updateAST(ast: Node[]): void {
-    for (const node of ast) {
+    /* for (const node of ast) {
       if (node instanceof Function) {
         this._functions.set(node.name, new _FunctionResources(node as Function));
       }
-    }
+    } */
 
     for (const node of ast) {
       if (node instanceof Struct) {
@@ -174,15 +174,14 @@ export class Reflect {
         // const computeStage = this._getAttribute(node, "compute");
         const stage = vertexStage /* || fragmentStage || computeStage */;
 
-        const fn = new FunctionInfo(node.name, stage?.name, node.attributes);
-        fn.attributes = node.attributes;
-        fn.startLine = node.startLine;
-        fn.endLine = node.endLine;
-        this.functions.push(fn);
-        this._functions.get(node.name)!.info = fn;
-
         if (stage) {
-          this._functions.get(node.name)!.inUse = true;
+          const fn = new FunctionInfo(node.name, stage?.name, node.attributes);
+          fn.attributes = node.attributes;
+          fn.startLine = node.startLine;
+          fn.endLine = node.endLine;
+          // this.functions.push(fn);
+          // this._functions.get(node.name)!.info = fn;
+          // this._functions.get(node.name)!.inUse = true;
           fn.inUse = true;
           fn.inputs = this._getInputs(node.args);
           // fn.outputs = this._getOutputs(node.returnType);
@@ -285,10 +284,10 @@ export class Reflect {
       }
     } else if (type.isArray) {
       this._markStructsInUse((type as ArrayInfo).format);
-    } else if (type.isTemplate) {
+    /* } else if (type.isTemplate) {
       if ((type as TemplateInfo).format) {
         this._markStructsInUse((type as TemplateInfo).format!);
-      }
+      } */
     } else {
       const alias = this._getAlias(type.name);
       if (alias) {
@@ -363,7 +362,7 @@ export class Reflect {
     return null;
   } */
 
-  _findResource(name: string): VariableInfo | null {
+  /* _findResource(name: string): VariableInfo | null {
     for (const u of this.uniforms) {
       if (u.name == name) {
         return u;
@@ -374,7 +373,7 @@ export class Reflect {
         return s;
       }
     }
-    /* for (const t of this.textures) {
+    for (const t of this.textures) {
       if (t.name == name) {
         return t;
       }
@@ -383,14 +382,14 @@ export class Reflect {
       if (s.name == name) {
         return s;
       }
-    } */
+    }
     return null;
   }
   
   _markStructsFromAST(type: Type) {
     const info = this.getTypeInfo(type, null);
     this._markStructsInUse(info);
-  }
+  } */
 
   /* _findResources(fn: Node, isEntry: boolean): VariableInfo[] {
     const resources: any[] = [];

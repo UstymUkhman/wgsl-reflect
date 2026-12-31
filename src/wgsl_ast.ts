@@ -1,6 +1,6 @@
 // @ts-nocheck
 import { WgslExec } from "./wgsl_exec.js";
-import { TypeInfo, PointerInfo, TemplateInfo, ArrayInfo, StructInfo } from "./reflect/info.js";
+import { TypeInfo, PointerInfo, /* TemplateInfo, */ ArrayInfo, StructInfo } from "./reflect/info.js";
 import type { ExecContext } from "./exec/exec_context.js";
 import type { ExecInterface } from "./exec/exec_interface.js";
 // import { setTexturePixel, getTexturePixel } from "./utils/texture_sample.js";
@@ -1393,7 +1393,7 @@ export class LiteralExpr extends Expression {
     if (this.value instanceof ScalarData) {
       return this.value.value;
     }
-    console.error("Value is not scalar.");
+    /* console.error("Value is not scalar."); */
     return 0.0;
   }
 
@@ -1404,7 +1404,7 @@ export class LiteralExpr extends Expression {
     if (this.value instanceof MatrixData) {
       return this.value.data;
     }
-    console.error("Value is not a vector or matrix.");
+    /* console.error("Value is not a vector or matrix."); */
     return new Float32Array(0);
   }
 }
@@ -1744,7 +1744,7 @@ export abstract class Data {
   } */
 
   getSubData(exec: ExecInterface, postfix: Expression | null, context: ExecContext): Data | null {
-      console.error(`GetDataValue: Not implemented for ${this.constructor.name}`);
+      /* console.error(`GetDataValue: Not implemented for ${this.constructor.name}`); */
       return null;
   }
 
@@ -1834,7 +1834,7 @@ export class ScalarData extends Data {
       } else if (this.typeInfo.name === "f32" || this.typeInfo.name === "f16") {
           this.data = new Float32Array([value]);
       } else {
-          console.error(`ScalarData2: Invalid type`, typeInfo);
+          /* console.error(`ScalarData2: Invalid type`, typeInfo); */
       }
     }
   }
@@ -1882,7 +1882,7 @@ export class ScalarData extends Data {
 
   getSubData(exec: ExecInterface, postfix: Expression | null, context: ExecContext): Data | null {
     if (postfix) {
-      console.error(`getSubData: Scalar data does not support postfix`, postfix);
+      /* console.error(`getSubData: Scalar data does not support postfix`, postfix); */
       return null;
     }
 
@@ -1906,7 +1906,7 @@ function _getVectorData(exec: ExecInterface, values: number[], formatName: strin
       } else if (formatName === "f16") {
           return new VectorData(new Float32Array(values), exec.getTypeInfo("vec2h")!);
       } else {
-          console.error(`getSubData: Unknown format ${formatName}`);
+          /* console.error(`getSubData: Unknown format ${formatName}`); */
       }
       return null;
   }
@@ -1921,7 +1921,7 @@ function _getVectorData(exec: ExecInterface, values: number[], formatName: strin
       } else if (formatName === "f16") {
           return new VectorData(new Float32Array(values), exec.getTypeInfo("vec3h")!);
       } else {
-          console.error(`getSubData: Unknown format ${formatName}`);
+          /* console.error(`getSubData: Unknown format ${formatName}`); */
       }
       return null;
   }
@@ -1936,11 +1936,11 @@ function _getVectorData(exec: ExecInterface, values: number[], formatName: strin
       } else if (formatName === "f16") {
           return new VectorData(new Float32Array(values), exec.getTypeInfo("vec4h")!);
       }
-      console.error(`getSubData: Unknown format ${formatName}`);
+      /* console.error(`getSubData: Unknown format ${formatName}`); */
       return null;
   }
 
-  console.error(`getSubData: Invalid vector size ${values.length}`);
+  /* console.error(`getSubData: Invalid vector size ${values.length}`); */
   return null;
 }
 
@@ -1966,7 +1966,7 @@ export class VectorData extends Data {
       } else if (typename === "vec2" || typename === "vec3" || typename === "vec4") {
         this.data = new Float32Array(value);
       } else {
-        console.error(`VectorData: Invalid type ${typename}`);
+        /* console.error(`VectorData: Invalid type ${typename}`); */
       }
     }
   }
@@ -2002,9 +2002,9 @@ export class VectorData extends Data {
     }
 
     let format = exec.getTypeInfo("f32");
-    if (this.typeInfo instanceof TemplateInfo) {
+    /* if (this.typeInfo instanceof TemplateInfo) {
         format = this.typeInfo.format || format;
-    } else {
+    } else { */
         const typeName = this.typeInfo.name;
         if (typeName === "vec2f" || typeName === "vec3f" || typeName === "vec4f") {
           format = exec.getTypeInfo("f32");
@@ -2017,9 +2017,9 @@ export class VectorData extends Data {
         } else if ( typeName === "vec2h" || typeName === "vec3h" || typeName === "vec4h") {
           format = exec.getTypeInfo("f16");
         } else {
-          console.error(`GetSubData: Unknown type ${typeName}`);
+          /* console.error(`GetSubData: Unknown type ${typeName}`); */
         }
-    }
+    // }
 
     let self: VectorData | null = this;
     while (postfix !== null && self !== null) {
@@ -2030,7 +2030,7 @@ export class VectorData extends Data {
           if (idx.value instanceof ScalarData) {
             i = idx.value.value;
           } else {
-            console.error(`GetSubData: Invalid array index ${idx.value}`);
+            /* console.error(`GetSubData: Invalid array index ${idx.value}`); */
             return null;
           }
         } else {
@@ -2038,12 +2038,12 @@ export class VectorData extends Data {
           if (d instanceof ScalarData) {
             i = d.value;
           } else {
-            console.error(`GetSubData: Unknown index type`, idx);
+            /* console.error(`GetSubData: Unknown index type`, idx); */
             return null;
           }
         }
         if (i < 0 || i >= self.data.length) {
-          console.error(`GetSubData: Index out of range`, i);
+          /* console.error(`GetSubData: Index out of range`, i); */
           return null;
         }
 
@@ -2072,7 +2072,7 @@ export class VectorData extends Data {
           } else if (member === "w" || member === "a") {
             i = 3;
           } else {
-            console.error(`GetSubData: Unknown member ${member}`);
+            /* console.error(`GetSubData: Unknown member ${member}`); */
             return null;
           }
 
@@ -2099,13 +2099,13 @@ export class VectorData extends Data {
           } else if (m === "w" || m === "a") {
             values.push(this.data[3]);
           } else {
-            console.error(`GetDataValue: Unknown member ${m}`);
+            /* console.error(`GetDataValue: Unknown member ${m}`); */
           }
         }
 
         self = _getVectorData(exec, values, format.name);
       } else {
-        console.error(`GetSubData: Unknown postfix`, postfix);
+        /* console.error(`GetSubData: Unknown postfix`, postfix); */
         return null;
       }
 
@@ -2161,9 +2161,9 @@ export class MatrixData extends Data {
 
     const typeName = this.typeInfo.name;
     let format = exec.getTypeInfo("f32");
-    if (this.typeInfo instanceof TemplateInfo) {
+    /* if (this.typeInfo instanceof TemplateInfo) {
       format = this.typeInfo.format;
-    } else {
+    } else { */
       if (typeName.endsWith("f")) {
         format = exec.getTypeInfo("f32");
       } else if (typeName.endsWith("i")) {
@@ -2173,10 +2173,10 @@ export class MatrixData extends Data {
       } else if ( typeName.endsWith("h")) {
         format = exec.getTypeInfo("f16");
       } else {
-        console.error(`GetDataValue: Unknown type ${typeName}`);
+        /* console.error(`GetDataValue: Unknown type ${typeName}`); */
         return null;
       }
-    }
+    // }
 
     if (postfix instanceof ArrayIndex) {
       const idx = postfix.index;
@@ -2185,7 +2185,7 @@ export class MatrixData extends Data {
         if (idx.value instanceof ScalarData) {
           i = idx.value.value;
         } else {
-          console.error(`GetDataValue: Invalid array index ${idx.value}`);
+          /* console.error(`GetDataValue: Invalid array index ${idx.value}`); */
           return null;
         }
       } else {
@@ -2193,12 +2193,12 @@ export class MatrixData extends Data {
         if (d instanceof ScalarData) {
           i = d.value;
         } else {
-          console.error(`GetDataValue: Unknown index type`, idx);
+          /* console.error(`GetDataValue: Unknown index type`, idx); */
           return null;
         }
       }
       if (i < 0 || i >= this.data.length) {
-        console.error(`GetDataValue: Index out of range`, i);
+        /* console.error(`GetDataValue: Index out of range`, i); */
         return null;
       }
 
@@ -2218,7 +2218,7 @@ export class MatrixData extends Data {
                 typeName === "mat4x4" || typeName === "mat4x4f" || typeName === "mat4x4h") {
         vectorData = new VectorData(new Float32Array(this.data.buffer, this.data.byteOffset + i * 4 * 4, 4), exec.getTypeInfo(`vec4${formatSuffix}`)!);
       } else {
-        console.error(`GetDataValue: Unknown type ${typeName}`);
+        /* console.error(`GetDataValue: Unknown type ${typeName}`); */
         return null;
       }
 
@@ -2228,7 +2228,7 @@ export class MatrixData extends Data {
 
       return vectorData;
     } else {
-      console.error(`GetDataValue: Invalid postfix`, postfix);
+      /* console.error(`GetDataValue: Invalid postfix`, postfix); */
       return null;
     }
 
@@ -2761,12 +2761,12 @@ export class TypedData extends Data {
         x.set(new Uint8Array(value.buffer));
         return;
       } else {
-        console.error(`SetDataValue: Type mismatch`, typeName, value.typeInfo.getTypeName());
+        /* console.error(`SetDataValue: Type mismatch`, typeName, value.typeInfo.getTypeName()); */
         return;
       }
     }
 
-    console.error(`SetData: Unknown type ${typeName}`);
+    /* console.error(`SetData: Unknown type ${typeName}`); */
   }
 
   getSubData(exec: ExecInterface, postfix: Expression | null, context: ExecContext): Data | null {
@@ -2786,7 +2786,7 @@ export class TypedData extends Data {
         } else if (typeof _i === "number") {
           i = _i;
         } else {
-          console.error(`GetDataValue: Invalid index type`, idx);
+          /* console.error(`GetDataValue: Invalid index type`, idx); */
         }
         if (typeInfo instanceof ArrayInfo) {
           offset += i * typeInfo.stride;
@@ -2836,7 +2836,7 @@ export class TypedData extends Data {
             offset += i * 4;
             typeInfo = exec.getTypeInfo("u32")!;
           } else {
-            console.error(`getDataValue: Type ${typeInfo.getTypeName()} is not an array`);
+            /* console.error(`getDataValue: Type ${typeInfo.getTypeName()} is not an array`); */
           }
         }
       } else if (postfix instanceof StringExpr) {
@@ -2852,7 +2852,7 @@ export class TypedData extends Data {
             }
           }
           if (!found) {
-            console.error(`GetDataValue: Member ${member} not found`);
+            /* console.error(`GetDataValue: Member ${member} not found`); */
             return null;
           }
         } else if (typeInfo instanceof TypeInfo) {
@@ -2880,14 +2880,14 @@ export class TypedData extends Data {
                 } else if (m === "w" || m === "a") {
                   element = 3;
                 } else {
-                  console.error(`Unknown member ${member}`);
+                  /* console.error(`Unknown member ${member}`); */
                   return null;
                 }
 
                 if (member.length === 1) {
                   if (typeName.endsWith("f")) {
                     if (this.buffer.byteLength < (offset + element * 4 + 4)) {
-                      console.log("Insufficient buffer data");
+                      /* console.log("Insufficient buffer data"); */
                       return null;
                     }
                     return new ScalarData(new Float32Array(this.buffer, offset + element * 4, 1), exec.getTypeInfo("f32")!, this);
@@ -2906,7 +2906,7 @@ export class TypedData extends Data {
                   value.push(new Float32Array(this.buffer, offset, 2)[element]);
                 } else if (typeName === "vec3f") {
                   if ((offset + 12) >= this.buffer.byteLength) {
-                    console.log("Insufficient buffer data");
+                    /* console.log("Insufficient buffer data"); */
                     return null;
                   }
                   const fa = new Float32Array(this.buffer, offset, 3);
@@ -2948,21 +2948,21 @@ export class TypedData extends Data {
               } else if (value.length === 4) {
                 typeInfo = exec.getTypeInfo(`vec4${formatSuffix}`)!;
               } else {
-                console.error(`GetDataValue: Invalid vector length ${value.length}`);
+                /* console.error(`GetDataValue: Invalid vector length ${value.length}`); */
               }
 
               return new VectorData(value, typeInfo, null);
             } else {
-              console.error(`GetDataValue: Unknown member ${member}`);
+              /* console.error(`GetDataValue: Unknown member ${member}`); */
               return null;
             }
           }
 
-          console.error(`GetDataValue: Type ${typeName} is not a struct`);
+          /* console.error(`GetDataValue: Type ${typeName} is not a struct`); */
           return null;
         }
       } else {
-        console.error(`GetDataValue: Unknown postfix type`, postfix);
+        /* console.error(`GetDataValue: Unknown postfix type`, postfix); */
         return null;
       }
 
@@ -2997,7 +2997,7 @@ export class TypedData extends Data {
       return new VectorData(new Uint32Array(this.buffer, offset, 4), typeInfo, this);
     }
 
-    if (typeInfo instanceof TemplateInfo && typeInfo.name === "atomic") {
+    /* if (typeInfo instanceof TemplateInfo && typeInfo.name === "atomic") {
       if (typeInfo.format?.name === "u32") {
         return new ScalarData(new Uint32Array(this.buffer, offset, 1)[0], typeInfo.format, this);
       } else if (typeInfo.format?.name === "i32") {
@@ -3006,7 +3006,7 @@ export class TypedData extends Data {
         console.error(`GetDataValue: Invalid atomic format ${typeInfo.format?.name}`);
         return null;
       }
-    }
+    } */
 
     return new TypedData(this.buffer, typeInfo, offset, this);
   }

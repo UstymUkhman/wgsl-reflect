@@ -1,17 +1,9 @@
 /**
  * @author Brendan Duncan / https://github.com/brendan-duncan
  */
-import { Type, Struct, Alias, type Node, Function, /* VariableExpr, CreateExpr,
+import { Type, Struct, Alias, type Node, /* VariableExpr, CreateExpr,
     Let, CallExpr, Call, */ type Argument, type Member, type Attribute } from "../wgsl_ast.js";
-import { FunctionInfo, VariableInfo, AliasInfo, /* OverrideInfo, PointerInfo, */ StructInfo, TypeInfo, MemberInfo, // OutputInfo,
-InputInfo, EntryFunctions } from "./info.js";
-declare class _FunctionResources {
-    node: Function;
-    resources: VariableInfo[] | null;
-    inUse: boolean;
-    info: FunctionInfo | null;
-    constructor(node: Function);
-}
+import { FunctionInfo, VariableInfo, AliasInfo, /* OverrideInfo, PointerInfo, */ StructInfo, TypeInfo, MemberInfo, /* TemplateInfo, OutputInfo, */ InputInfo, EntryFunctions } from "./info.js";
 declare class _TypeSize {
     align: number;
     size: number;
@@ -25,12 +17,9 @@ export declare class Reflect {
     entry: EntryFunctions;
     functions: FunctionInfo[];
     _types: Map<Type, TypeInfo>;
-    _functions: Map<string, _FunctionResources>;
     _isStorageTexture(type: TypeInfo): boolean;
     updateAST(ast: Node[]): void;
     _markStructsInUse(type: TypeInfo): void;
-    _findResource(name: string): VariableInfo | null;
-    _markStructsFromAST(type: Type): void;
     _getInputs(args: Argument[], inputs?: InputInfo[] | undefined): InputInfo[];
     _getStructInputs(struct: Struct, inputs: InputInfo[]): void;
     _getInputInfo(node: Member | Argument): InputInfo | null;

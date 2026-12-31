@@ -20,13 +20,13 @@ export class TypeInfo {
     return false;
   }
 
-  get isTemplate(): boolean {
+  /* get isTemplate(): boolean {
     return false;
-  }
+  } */
 
-  get isPointer(): boolean {
+  /* get isPointer(): boolean {
     return false;
-  }
+  } */
 
   getTypeName(): string {
     return this.name;
@@ -52,7 +52,7 @@ export class MemberInfo {
     this.size = 0;
   }
 
-  get isArray(): boolean {
+  /* get isArray(): boolean {
     return this.type.isArray;
   }
 
@@ -86,7 +86,7 @@ export class MemberInfo {
 
   get stride(): number {
     return this.type.isArray ? (this.type as ArrayInfo).stride : this.size;
-  }
+  } */
 }
 
 export class StructInfo extends TypeInfo {
@@ -120,9 +120,9 @@ export class ArrayInfo extends TypeInfo {
     return true;
   }
 
-  getTypeName(): string {
+  /* getTypeName(): string {
     return `array<${this.format.getTypeName()}, ${this.count}>`;
-  }
+  } */
 }
 
 export class PointerInfo extends TypeInfo {
@@ -132,16 +132,16 @@ export class PointerInfo extends TypeInfo {
     this.format = format;
   }
 
-  get isPointer(): boolean {
+  /* get isPointer(): boolean {
     return true;
   }
 
   getTypeName(): string {
     return `&${this.format.getTypeName()}`;
-  }
+  } */
 }
 
-export class TemplateInfo extends TypeInfo {
+/* export class TemplateInfo extends TypeInfo {
   format: TypeInfo | null;
   access: string;
   constructor(
@@ -192,7 +192,7 @@ export class TemplateInfo extends TypeInfo {
     }
     return name;
   }
-}
+} */
 
 export enum ResourceType {
   Uniform,
@@ -231,7 +231,7 @@ export class VariableInfo {
     this.access = access;
   }
 
-  get isArray(): boolean {
+  /* get isArray(): boolean {
     return this.type.isArray;
   }
 
@@ -241,19 +241,19 @@ export class VariableInfo {
 
   get isTemplate(): boolean {
     return this.type.isTemplate;
-  }
+  } */
 
   get size(): number {
     return this.type.size;
   }
 
-  get align(): number {
+  /* get align(): number {
     return this.type.isStruct ? (this.type as StructInfo).align : 0;
   }
 
   get members(): MemberInfo[] | null {
     return this.type.isStruct ? (this.type as StructInfo).members : null;
-  }
+  } */
 
   get format(): TypeInfo | null {
     return this.type.isArray
@@ -263,13 +263,13 @@ export class VariableInfo {
       : null;
   }
 
-  get count(): number {
+  /* get count(): number {
     return this.type.isArray ? (this.type as ArrayInfo).count : 0;
   }
 
   get stride(): number {
     return this.type.isArray ? (this.type as ArrayInfo).stride : this.size;
-  }
+  } */
 }
 
 export class AliasInfo {

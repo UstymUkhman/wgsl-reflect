@@ -6,7 +6,7 @@ import { Node, Type, TemplateType, /* Return, Break, Continue, Let, Var, Const,
     /* ArrayIndex, StringExpr, Function, Switch, type SwitchCase, Case, Default, DefaultSelector */ } from "./wgsl_ast.js";
 import { type Data, TypedData, /* TextureData, */ ScalarData, VectorData, MatrixData, PointerData, VoidData /*, ControlData */ } from "./wgsl_ast.js";
 import { Reflect } from "./reflect/reflect.js";
-import { TypeInfo, StructInfo, ArrayInfo, TemplateInfo } from "./reflect/info.js";
+import { TypeInfo, StructInfo, ArrayInfo /*, TemplateInfo */ } from "./reflect/info.js";
 import { ExecContext /*, FunctionRef */} from "./exec/exec_context.js";
 import { ExecInterface } from "./exec/exec_interface.js";
 // import { BuiltinFunctions } from "./exec/builtin_functions.js";
@@ -299,7 +299,7 @@ export class WgslExec extends ExecInterface {
         } else if (node instanceof UnaryOperator) {
             return this._evalUnaryOp(node, context);
         }
-        console.error(`Invalid expression type`, node, `Line ${node.line}`);
+        /* console.error(`Invalid expression type`, node, `Line ${node.line}`); */
         return null;
     }
 
@@ -1210,7 +1210,7 @@ export class WgslExec extends ExecInterface {
             } else if (fromType.endsWith("h")) {
                 fromCast = "f16";
             } else {
-                console.error(`Unknown vector type ${fromType}. Line ${node.line}`);
+                /* console.error(`Unknown vector type ${fromType}. Line ${node.line}`); */
                 return null;
             }
 
@@ -1227,7 +1227,7 @@ export class WgslExec extends ExecInterface {
             } else if (toType.endsWith("h")) {
                 toCast = "f16";
             } else {
-                console.error(`Unknown vector type ${toCast}. Line ${node.line}`);
+                /* console.error(`Unknown vector type ${toCast}. Line ${node.line}`); */
                 return null;
             }
 
@@ -1235,7 +1235,7 @@ export class WgslExec extends ExecInterface {
             return new VectorData(v, this.getTypeInfo(type));
         }
 
-        console.error(`TODO: bitcast for ${value.typeInfo.name}. Line ${node.line}`);
+        /* console.error(`TODO: bitcast for ${value.typeInfo.name}. Line ${node.line}`); */
         return null;
     }
 
@@ -1314,7 +1314,7 @@ export class WgslExec extends ExecInterface {
         const typeName = (node instanceof CreateExpr) ? node.type.name : node.name;
         const typeInfo = (node instanceof CreateExpr) ? this.getTypeInfo(node.type) : this.getTypeInfo(node.name);
         if (typeInfo === null) {
-            console.error(`Unknown type ${typeName}. Line ${node.line}`);
+            /* console.error(`Unknown type ${typeName}. Line ${node.line}`); */
             return null;
         }
 
@@ -1352,7 +1352,7 @@ export class WgslExec extends ExecInterface {
                 }
             }
         } else {
-            console.error(`Unknown type "${typeName}". Line ${node.line}`);
+            /* console.error(`Unknown type "${typeName}". Line ${node.line}`); */
         }
 
         if (node instanceof CreateExpr) {
@@ -1429,7 +1429,7 @@ export class WgslExec extends ExecInterface {
             if (_r instanceof PointerData) {
                 return _r.reference.getSubData(this, node.postfix, context);
             }
-            console.error(`Invalid dereference. Line ${node.line}`);
+            /* console.error(`Invalid dereference. Line ${node.line}`); */
             return null;
         }
 
@@ -1478,7 +1478,7 @@ export class WgslExec extends ExecInterface {
                 return new ScalarData(~rn, t);
             }
         }
-        console.error(`Invalid unary operator ${node.operator}. Line ${node.line}`);
+        /* console.error(`Invalid unary operator ${node.operator}. Line ${node.line}`); */
         return null;
     }
 
@@ -1513,7 +1513,7 @@ export class WgslExec extends ExecInterface {
                     const la = l as number[];
                     const ra = r as number[];
                     if (la.length !== ra.length) {
-                        console.error(`Vector length mismatch. Line ${node.line}.`);
+                        /* console.error(`Vector length mismatch. Line ${node.line}.`); */
                         return null;
                     }
                     const result = la.map((x: number, i: number) => x + ra[i]);
@@ -1539,7 +1539,7 @@ export class WgslExec extends ExecInterface {
                     const la = l as number[];
                     const ra = r as number[];
                     if (la.length !== ra.length) {
-                        console.error(`Vector length mismatch. Line ${node.line}.`);
+                        /* console.error(`Vector length mismatch. Line ${node.line}.`); */
                         return null;
                     }
                     const result = la.map((x: number, i: number) => x - ra[i]);
@@ -1567,7 +1567,7 @@ export class WgslExec extends ExecInterface {
                     if (this._isMatrixType(_l) && this._isMatrixType(_r)) {
                         const result = matrixMultiply(la, _l.typeInfo, ra, _r.typeInfo);
                         if (result === null) {
-                            console.error(`Matrix multiplication failed. Line ${node.line}.`);
+                            /* console.error(`Matrix multiplication failed. Line ${node.line}.`); */
                             return null;
                         }
                         const colsB = MatrixTypeSize[_r.typeInfo.name][0];
@@ -1577,20 +1577,20 @@ export class WgslExec extends ExecInterface {
                     } else if (this._isMatrixType(_l) && this._isVectorType(_r)) {
                         const result = matrixVectorMultiply(la, _l.typeInfo, ra, _r.typeInfo);
                         if (result === null) {
-                            console.error(`Matrix vector multiplication failed. Line ${node.line}.`);
+                            /* console.error(`Matrix vector multiplication failed. Line ${node.line}.`); */
                             return null;
                         }
                         return new VectorData(result, _r.typeInfo);
                     } else if (this._isVectorType(_l) && this._isMatrixType(_r)) {
                         const result = vectorMatrixMultiply(la, _l.typeInfo, ra, _r.typeInfo);
                         if (result === null) {
-                            console.error(`Matrix vector multiplication failed. Line ${node.line}.`);
+                            /* console.error(`Matrix vector multiplication failed. Line ${node.line}.`); */
                             return null;
                         }
                         return new VectorData(result, _l.typeInfo);
                     } else {
                         if (la.length !== ra.length) {
-                            console.error(`Vector length mismatch. Line ${node.line}.`);
+                            /* console.error(`Vector length mismatch. Line ${node.line}.`); */
                             return null;
                         }
                         const result = la.map((x: number, i: number) => x * ra[i]);
@@ -1624,7 +1624,7 @@ export class WgslExec extends ExecInterface {
                     const la = l as number[];
                     const ra = r as number[];
                     if (la.length !== ra.length) {
-                        console.error(`Vector length mismatch. Line ${node.line}.`);
+                        /* console.error(`Vector length mismatch. Line ${node.line}.`); */
                         return null;
                     }
                     const result = la.map((x: number, i: number) => x % ra[i]);
@@ -1650,7 +1650,7 @@ export class WgslExec extends ExecInterface {
                     const la = l as number[];
                     const ra = r as number[];
                     if (la.length !== ra.length) {
-                        console.error(`Vector length mismatch. Line ${node.line}.`);
+                        /* console.error(`Vector length mismatch. Line ${node.line}.`); */
                         return null;
                     }
                     const result = la.map((x: number, i: number) => x / ra[i]);
@@ -1676,7 +1676,7 @@ export class WgslExec extends ExecInterface {
                     const la = l as number[];
                     const ra = r as number[];
                     if (la.length !== ra.length) {
-                        console.error(`Vector length mismatch. Line ${node.line}.`);
+                        /* console.error(`Vector length mismatch. Line ${node.line}.`); */
                         return null;
                     }
                     const result = la.map((x: number, i: number) => x & ra[i]);
@@ -1702,7 +1702,7 @@ export class WgslExec extends ExecInterface {
                     const la = l as number[];
                     const ra = r as number[];
                     if (la.length !== ra.length) {
-                        console.error(`Vector length mismatch. Line ${node.line}.`);
+                        /* console.error(`Vector length mismatch. Line ${node.line}.`); */
                         return null;
                     }
                     const result = la.map((x: number, i: number) => x | ra[i]);
@@ -1728,7 +1728,7 @@ export class WgslExec extends ExecInterface {
                     const la = l as number[];
                     const ra = r as number[];
                     if (la.length !== ra.length) {
-                        console.error(`Vector length mismatch. Line ${node.line}.`);
+                        /* console.error(`Vector length mismatch. Line ${node.line}.`); */
                         return null;
                     }
                     const result = la.map((x: number, i: number) => x ^ ra[i]);
@@ -1754,7 +1754,7 @@ export class WgslExec extends ExecInterface {
                     const la = l as number[];
                     const ra = r as number[];
                     if (la.length !== ra.length) {
-                        console.error(`Vector length mismatch. Line ${node.line}.`);
+                        /* console.error(`Vector length mismatch. Line ${node.line}.`); */
                         return null;
                     }
                     const result = la.map((x: number, i: number) => x << ra[i]);
@@ -1780,7 +1780,7 @@ export class WgslExec extends ExecInterface {
                     const la = l as number[];
                     const ra = r as number[];
                     if (la.length !== ra.length) {
-                        console.error(`Vector length mismatch. Line ${node.line}.`);
+                        /* console.error(`Vector length mismatch. Line ${node.line}.`); */
                         return null;
                     }
                     const result = la.map((x: number, i: number) => x >> ra[i]);
@@ -1806,7 +1806,7 @@ export class WgslExec extends ExecInterface {
                     const la = l as number[];
                     const ra = r as number[];
                     if (la.length !== ra.length) {
-                        console.error(`Vector length mismatch. Line ${node.line}.`);
+                        /* console.error(`Vector length mismatch. Line ${node.line}.`); */
                         return null;
                     }
                     const result = la.map((x: number, i: number) => x > ra[i] ? 1 : 0);
@@ -1831,7 +1831,7 @@ export class WgslExec extends ExecInterface {
                     const la = l as number[];
                     const ra = r as number[];
                     if (la.length !== ra.length) {
-                        console.error(`Vector length mismatch. Line ${node.line}.`);
+                        /* console.error(`Vector length mismatch. Line ${node.line}.`); */
                         return null;
                     }
                     const result = la.map((x: number, i: number) => x < ra[i] ? 1 : 0);
@@ -1855,7 +1855,7 @@ export class WgslExec extends ExecInterface {
                     const la = l as number[];
                     const ra = r as number[];
                     if (la.length !== ra.length) {
-                        console.error(`Vector length mismatch. Line ${node.line}.`);
+                        /* console.error(`Vector length mismatch. Line ${node.line}.`); */
                         return null;
                     }
                     const result = la.map((x: number, i: number) => x === ra[i] ? 1 : 0);
@@ -1880,7 +1880,7 @@ export class WgslExec extends ExecInterface {
                     const la = l as number[];
                     const ra = r as number[];
                     if (la.length !== ra.length) {
-                        console.error(`Vector length mismatch. Line ${node.line}.`);
+                        /* console.error(`Vector length mismatch. Line ${node.line}.`); */
                         return null;
                     }
                     const result = la.map((x: number, i: number) => x !== ra[i] ? 1 : 0);
@@ -1905,7 +1905,7 @@ export class WgslExec extends ExecInterface {
                     const la = l as number[];
                     const ra = r as number[];
                     if (la.length !== ra.length) {
-                        console.error(`Vector length mismatch. Line ${node.line}.`);
+                        /* console.error(`Vector length mismatch. Line ${node.line}.`); */
                         return null;
                     }
                     const result = la.map((x: number, i: number) => x >= ra[i] ? 1 : 0);
@@ -1930,7 +1930,7 @@ export class WgslExec extends ExecInterface {
                     const la = l as number[];
                     const ra = r as number[];
                     if (la.length !== ra.length) {
-                        console.error(`Vector length mismatch. Line ${node.line}.`);
+                        /* console.error(`Vector length mismatch. Line ${node.line}.`); */
                         return null;
                     }
                     const result = la.map((x: number, i: number) => x <= ra[i] ? 1 : 0);
@@ -1955,7 +1955,7 @@ export class WgslExec extends ExecInterface {
                     const la = l as number[];
                     const ra = r as number[];
                     if (la.length !== ra.length) {
-                        console.error(`Vector length mismatch. Line ${node.line}.`);
+                        /* console.error(`Vector length mismatch. Line ${node.line}.`); */
                         return null;
                     }
                     const result = la.map((x: number, i: number) => x && ra[i] ? 1 : 0);
@@ -1980,7 +1980,7 @@ export class WgslExec extends ExecInterface {
                     const la = l as number[];
                     const ra = r as number[];
                     if (la.length !== ra.length) {
-                        console.error(`Vector length mismatch. Line ${node.line}.`);
+                        /* console.error(`Vector length mismatch. Line ${node.line}.`); */
                         return null;
                     }
                     const result = la.map((x: number, i: number) => x || ra[i] ? 1 : 0);
@@ -2001,7 +2001,7 @@ export class WgslExec extends ExecInterface {
                 return new ScalarData(ln || rn ? 1 : 0, this.getTypeInfo("bool"));
             }
         }
-        console.error(`Unknown operator ${node.operator}. Line ${node.line}`);
+        /* console.error(`Unknown operator ${node.operator}. Line ${node.line}`); */
         return null;
     }
 
@@ -2382,7 +2382,7 @@ export class WgslExec extends ExecInterface {
 
         const count = VectorTypeSize[typeName];
         if (count === undefined) {
-            console.error(`Invalid vec constructor ${typeName}. Line ${node.line}`);
+            /* console.error(`Invalid vec constructor ${typeName}. Line ${node.line}`); */
             return null;
         }
 
@@ -2430,7 +2430,7 @@ export class WgslExec extends ExecInterface {
         }
 
         if (values.length < count) {
-            console.error(`Invalid vec constructor. Line ${node.line}`);
+            /* console.error(`Invalid vec constructor. Line ${node.line}`); */
             return null;
         }
 
@@ -2444,7 +2444,7 @@ export class WgslExec extends ExecInterface {
 
         const count = MatrixTypeSize[typeName];
         if (count === undefined) {
-            console.error(`Invalid matrix constructor ${typeName}. Line ${node.line}`);
+            /* console.error(`Invalid matrix constructor ${typeName}. Line ${node.line}`); */
             return null;
         }
 
@@ -2473,9 +2473,9 @@ export class WgslExec extends ExecInterface {
             }
         }
 
-        if ((typeInfo instanceof TemplateInfo) && typeInfo.format === null) {
+        /* if ((typeInfo instanceof TemplateInfo) && typeInfo.format === null) {
             typeInfo.format = this.getTypeInfo("f32");
-        }
+        } */
 
         if (values.length === 0) {
             const values = new Array(count[2]).fill(0);
@@ -2483,7 +2483,7 @@ export class WgslExec extends ExecInterface {
         }
 
         if (values.length !== count[2]) {
-            console.error(`Invalid matrix constructor. Line ${node.line}`);
+            /* console.error(`Invalid matrix constructor. Line ${node.line}`); */
             return null;
         }
 

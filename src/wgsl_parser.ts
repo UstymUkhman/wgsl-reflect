@@ -1,7 +1,7 @@
 import { WgslScanner, type Token, TokenType, TokenTypes } from "./wgsl_scanner.js";
 import * as AST from "./wgsl_ast.js";
 import { WgslExec } from "./wgsl_exec.js";
-import { TemplateInfo } from "./reflect/info.js";
+// import { TemplateInfo } from "./reflect/info.js";
 
 export class ParseContext {
   constants: Map<string, AST.Const> = new Map();
@@ -1469,7 +1469,7 @@ export class WgslParser {
     return args;
   }
 
-  _optional_paren_expression(): AST.Expression {
+  /* _optional_paren_expression(): AST.Expression {
     // [paren_left] short_circuit_or_expression [paren_right]
     let hasParen = this._match(TokenTypes.tokens.paren_left);
     const expr = this._short_circuit_or_expression();
@@ -1478,7 +1478,7 @@ export class WgslParser {
         this._consume(TokenTypes.tokens.paren_right, "Expected ')'.");
     }
     return expr;
-  }
+  } */
 
   _paren_expression(): AST.Expression {
     // paren_left short_circuit_or_expression paren_right
@@ -1611,7 +1611,7 @@ export class WgslParser {
         this._validateTypeRange(constValue.value, type[0]);
       }
 
-      if (type[0] instanceof AST.TemplateType && type[0].format === null &&
+      /* if (type[0] instanceof AST.TemplateType && type[0].format === null &&
         constValue.typeInfo instanceof TemplateInfo && constValue.typeInfo.format !== null) {
         if (constValue.typeInfo.format.name === "f16") {
           type[0].format = AST.Type.f16;
@@ -1626,7 +1626,7 @@ export class WgslParser {
         } else {
           console.error(`TODO: implement template format type ${constValue.typeInfo.format.name}`);
         }
-      }
+      } */
 
       value = this._updateNode(new AST.LiteralExpr(constValue, type[0]));
       this._exec.context.setVariable(name.toString(), constValue);

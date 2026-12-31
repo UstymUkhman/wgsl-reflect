@@ -12,7 +12,7 @@ export class ExecInterface {
         return null; 
     }
 
-    getVariableName(node: Node, context: ExecContext): string | null {
+    /* getVariableName(node: Node, context: ExecContext): string | null {
         return "";
-    }
+    } */
 }

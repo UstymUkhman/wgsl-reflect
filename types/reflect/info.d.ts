@@ -6,8 +6,6 @@ export declare class TypeInfo {
     constructor(name: string, attributes: Attribute[] | null);
     get isArray(): boolean;
     get isStruct(): boolean;
-    get isTemplate(): boolean;
-    get isPointer(): boolean;
     getTypeName(): string;
 }
 export declare class MemberInfo {
@@ -17,14 +15,6 @@ export declare class MemberInfo {
     offset: number;
     size: number;
     constructor(name: string, type: TypeInfo, attributes: Attribute[] | null);
-    get isArray(): boolean;
-    get isStruct(): boolean;
-    get isTemplate(): boolean;
-    get align(): number;
-    get members(): MemberInfo[] | null;
-    get format(): TypeInfo | null;
-    get count(): number;
-    get stride(): number;
 }
 export declare class StructInfo extends TypeInfo {
     members: MemberInfo[];
@@ -41,20 +31,10 @@ export declare class ArrayInfo extends TypeInfo {
     stride: number;
     constructor(name: string, attributes: Attribute[] | null);
     get isArray(): boolean;
-    getTypeName(): string;
 }
 export declare class PointerInfo extends TypeInfo {
     format: TypeInfo;
     constructor(name: string, format: TypeInfo, attributes: Attribute[] | null);
-    get isPointer(): boolean;
-    getTypeName(): string;
-}
-export declare class TemplateInfo extends TypeInfo {
-    format: TypeInfo | null;
-    access: string;
-    constructor(name: string, format: TypeInfo | null, attributes: Attribute[] | null, access: string);
-    get isTemplate(): boolean;
-    getTypeName(): string;
 }
 export declare enum ResourceType {
     Uniform = 0,
@@ -74,15 +54,8 @@ export declare class VariableInfo {
     access: string;
     relations: Array<VariableInfo> | null;
     constructor(name: string, type: TypeInfo, group: number, binding: number, attributes: Attribute[] | null, resourceType: ResourceType, access: string);
-    get isArray(): boolean;
-    get isStruct(): boolean;
-    get isTemplate(): boolean;
     get size(): number;
-    get align(): number;
-    get members(): MemberInfo[] | null;
     get format(): TypeInfo | null;
-    get count(): number;
-    get stride(): number;
 }
 export declare class AliasInfo {
     name: string;

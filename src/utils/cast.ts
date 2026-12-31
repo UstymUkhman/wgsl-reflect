@@ -47,7 +47,7 @@ export function castScalar(v: number, from: string, to: string): number {
         }
     }
 
-    console.error(`Unsupported cast from ${from} to ${to}`);
+    /* console.error(`Unsupported cast from ${from} to ${to}`); */
     return v;
 }
 
